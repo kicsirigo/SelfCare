@@ -51,7 +51,7 @@ class UsdaFoodDataClient(
                 if (!resp.isSuccessful) {
                     return@withContext FoodSearchResult.Error("USDA HTTP ${resp.code}")
                 }
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.readBoundedUtf8()
                 FoodSearchResult.Success(parseSearchResponse(body))
             }
         } catch (e: Exception) {

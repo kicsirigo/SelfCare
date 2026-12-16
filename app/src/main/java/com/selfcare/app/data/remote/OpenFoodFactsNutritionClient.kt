@@ -54,7 +54,9 @@ class OpenFoodFactsNutritionClient(
 
     suspend fun fetchByBarcode(barcode: String): FoodLookupResult = withContext(Dispatchers.IO) {
         val clean = barcode.trim()
-        if (clean.isEmpty()) return@withContext FoodLookupResult.NotFound(barcode)
+        if (clean.isEmpty() || !BARCODE_PATH_REGEX.matches(clean)) {
+            return@withContext FoodLookupResult.NotFound(barcode)
+        }
 
         val encoded = URLEncoder.encode(clean, StandardCharsets.UTF_8.name())
         val url = "${baseUrl.trimEnd('/')}/api/v2/product/$encoded.json" +
@@ -70,7 +72,7 @@ class OpenFoodFactsNutritionClient(
             okHttpClient.newCall(req).execute().use { resp ->
                 if (resp.code == 404) return@withContext FoodLookupResult.NotFound(clean)
                 if (!resp.isSuccessful) return@withContext FoodLookupResult.Error("HTTP ${resp.code}")
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.readBoundedUtf8()
                 val root = json.parseToJsonElement(body).jsonObject
                 if (root["status"]?.jsonPrimitive?.intOrNull != 1) {
                     return@withContext FoodLookupResult.NotFound(clean)
@@ -125,7 +127,7 @@ class OpenFoodFactsNutritionClient(
         return try {
             okHttpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return FoodSearchResult.Error("HTTP ${resp.code}")
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.readBoundedUtf8()
                 val root = json.parseToJsonElement(body).jsonObject
                 val products = root["products"]?.jsonArray.orEmpty()
                 val items = products.mapNotNull { elem ->
@@ -190,6 +192,7 @@ class OpenFoodFactsNutritionClient(
     companion object {
         const val DEFAULT_BASE_URL = "https://world.openfoodfacts.org"
         private const val USER_AGENT = "SelfCareAndroid/3.5 (https://github.com/kicsirigo/SelfCare)"
+        private val BARCODE_PATH_REGEX = Regex("^[0-9]{4,18}$")
 
         private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(12, TimeUnit.SECONDS)

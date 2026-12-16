@@ -100,8 +100,21 @@ open class AppContainer(
         InciEngine(InciDatabaseLoader.loadFromContext(context))
     }
 
+    open val sharedOkHttpClient: okhttp3.OkHttpClient by lazy {
+        okhttp3.OkHttpClient.Builder()
+            .connectTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
     open val openBeautyFactsClient: OpenBeautyFactsClient by lazy {
-        OpenBeautyFactsClient()
+        OpenBeautyFactsClient(
+            okHttpClient = sharedOkHttpClient.newBuilder()
+                .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+        )
     }
 
     private val quotaScope = kotlinx.coroutines.CoroutineScope(
@@ -110,6 +123,11 @@ open class AppContainer(
 
     open val productVisionClient: ProductVisionClient by lazy {
         GroqVisionProductClient(
+            httpClient = sharedOkHttpClient.newBuilder()
+                .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+                .writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+                .build(),
             onUsageRecorded = { event ->
                 quotaScope.launch {
                     runCatching { settingsRepository.recordGroqUsage(event) }
@@ -119,19 +137,44 @@ open class AppContainer(
     }
 
     open val openFoodFactsNutritionClient: OpenFoodFactsNutritionClient by lazy {
-        OpenFoodFactsNutritionClient()
+        OpenFoodFactsNutritionClient(
+            okHttpClient = sharedOkHttpClient.newBuilder()
+                .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(14, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+        )
+    }
+
+    open val usdaFoodDataClient: com.selfcare.app.data.remote.UsdaFoodDataClient by lazy {
+        com.selfcare.app.data.remote.UsdaFoodDataClient(
+            okHttpClient = sharedOkHttpClient.newBuilder()
+                .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(14, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+        )
     }
 
     open val nutritionRepository: NutritionRepository by lazy {
         NutritionRepository(
             nutritionDao = database.nutritionDao(),
             openFoodFactsClient = openFoodFactsNutritionClient,
+            usdaClient = usdaFoodDataClient,
             clock = clock
         )
     }
 
     open val appUpdateManager: AppUpdateManager by lazy {
-        AppUpdateManager(context = context)
+        AppUpdateManager(
+            context = context,
+            httpClient = sharedOkHttpClient.newBuilder()
+                .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
+                .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
+                .callTimeout(0, java.util.concurrent.TimeUnit.SECONDS)
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .build()
+        )
     }
 
     open val productRepository: ProductRepository by lazy {

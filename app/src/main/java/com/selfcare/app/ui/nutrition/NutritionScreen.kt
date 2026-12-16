@@ -435,14 +435,13 @@ fun NutritionScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
-                                    onClick = viewModel::clearStatusMessage,
-                                    modifier = Modifier.size(28.dp)
+                                    onClick = viewModel::clearStatusMessage
                                 ) {
                                     Icon(
                                         imageVector = AppIcons.Close,
                                         contentDescription = stringResource(R.string.action_close),
                                         tint = MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
@@ -2582,13 +2581,12 @@ private fun RecipeBuilderDialog(
                             IconButton(
                                 onClick = {
                                     ingredients = ingredients.filterIndexed { i, _ -> i != idx }
-                                },
-                                modifier = Modifier.size(24.dp)
+                                }
                             ) {
                                 Icon(
                                     imageVector = AppIcons.Close,
                                     contentDescription = stringResource(R.string.action_delete),
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }

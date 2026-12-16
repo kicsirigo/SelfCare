@@ -181,7 +181,7 @@ class GroqVisionProductClient(
                 .build()
             httpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use emptyList<String>()
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.readBoundedUtf8()
                 val root = json.parseToJsonElement(body).jsonObject
                 val data = root["data"]?.jsonArray.orEmpty()
                 val allIds = data.mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.contentOrNull?.trim() }
@@ -228,7 +228,7 @@ class GroqVisionProductClient(
 
                         var shouldRetry = false
                         httpClient.newCall(request).execute().use { response ->
-                            val bodyStr = response.body?.string().orEmpty()
+                            val bodyStr = response.body.readBoundedUtf8()
                             if (response.isSuccessful) {
                                 return@withContext GeminiKeyTestResult.Success(shortModelLabel(model))
                             }
@@ -286,7 +286,7 @@ class GroqVisionProductClient(
 
                         var shouldRetry = false
                         httpClient.newCall(request).execute().use { response ->
-                            val bodyStr = response.body?.string().orEmpty()
+                            val bodyStr = response.body.readBoundedUtf8()
                             if (!response.isSuccessful) {
                                 val apiMsg = extractApiErrorMessage(bodyStr, cleanKey)
                                 val err = "HTTP ${response.code} ($label): $apiMsg"
@@ -353,7 +353,7 @@ class GroqVisionProductClient(
 
                         var shouldRetry = false
                         httpClient.newCall(request).execute().use { response ->
-                            val bodyStr = response.body?.string().orEmpty()
+                            val bodyStr = response.body.readBoundedUtf8()
                             if (!response.isSuccessful) {
                                 val apiMsg = extractApiErrorMessage(bodyStr, cleanKey)
                                 val err = "HTTP ${response.code} ($label): $apiMsg"
@@ -426,7 +426,7 @@ class GroqVisionProductClient(
 
                         var shouldRetry = false
                         httpClient.newCall(request).execute().use { response ->
-                            val bodyStr = response.body?.string().orEmpty()
+                            val bodyStr = response.body.readBoundedUtf8()
                             if (!response.isSuccessful) {
                                 val apiMsg = extractApiErrorMessage(bodyStr, cleanKey)
                                 val err = "HTTP ${response.code} ($label): $apiMsg"
@@ -521,7 +521,7 @@ class GroqVisionProductClient(
                     .build()
 
                 httpClient.newCall(request).execute().use { response ->
-                    val bodyStr = response.body?.string().orEmpty()
+                    val bodyStr = response.body.readBoundedUtf8()
                     if (!response.isSuccessful) {
                         val apiMsg = extractApiErrorMessage(bodyStr, cleanKey)
                         val err = "HTTP ${response.code} ($label): $apiMsg"
@@ -652,7 +652,7 @@ class GroqVisionProductClient(
                     .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
                     .build()
                 httpClient.newCall(request).execute().use { response ->
-                    val bodyStr = response.body?.string().orEmpty()
+                    val bodyStr = response.body.readBoundedUtf8()
                     if (!response.isSuccessful) {
                         val apiMsg = extractApiErrorMessage(bodyStr, cleanKey)
                         val err = "HTTP ${response.code} ($label): $apiMsg"
@@ -814,7 +814,7 @@ class GroqVisionProductClient(
 
                         var shouldRetry = false
                         httpClient.newCall(request).execute().use { response ->
-                            val bodyStr = response.body?.string().orEmpty()
+                            val bodyStr = response.body.readBoundedUtf8()
                             if (!response.isSuccessful) {
                                 val apiMsg = extractApiErrorMessage(bodyStr, cleanKey)
                                 val err = "HTTP ${response.code} ($label): $apiMsg"
@@ -1181,7 +1181,7 @@ class GroqVisionProductClient(
                 .build()
             try {
                 httpClient.newCall(req).execute().use { resp ->
-                    val bodyStr = resp.body?.string().orEmpty()
+                    val bodyStr = resp.body.readBoundedUtf8()
                     if (resp.isSuccessful) {
                         recordUsageFromResponse(resp, bodyStr, shortModelLabel(model))
                         val parsed = parseGroqCoachReplyJson(bodyStr)

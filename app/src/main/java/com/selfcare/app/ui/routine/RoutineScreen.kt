@@ -825,12 +825,12 @@ private fun RoutineProductRow(
                 IconButton(
                     onClick = onMoveUp,
                     enabled = canMoveUp,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         imageVector = AppIcons.ArrowUp,
                         contentDescription = stringResource(R.string.routine_move_up),
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
                 Text(
@@ -842,12 +842,12 @@ private fun RoutineProductRow(
                 IconButton(
                     onClick = onMoveDown,
                     enabled = canMoveDown,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         imageVector = AppIcons.ArrowDown,
                         contentDescription = stringResource(R.string.routine_move_down),
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }

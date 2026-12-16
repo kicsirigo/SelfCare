@@ -38,9 +38,9 @@ class YoloBlemishAndPatchNotesTest {
     }
 
     @Test
-    fun `patch notes catalog lists v3_19_1 first with non-empty highlights`() {
+    fun `patch notes catalog lists v3_19_2 first with non-empty highlights`() {
         val latest = PatchNotesCatalog.releases.first()
-        assertEquals("v3.19.1", latest.version)
+        assertEquals("v3.19.2", latest.version)
         assertTrue(latest.highlights.isNotEmpty())
     }
 }

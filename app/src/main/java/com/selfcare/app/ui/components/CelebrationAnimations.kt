@@ -187,25 +187,35 @@ fun AnimatedWaterGlass(
         }
     }
 
-    val infinite = rememberInfiniteTransition(label = "water_wave")
-    val wavePhase = infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wave_phase"
-    )
-    val sparklePulse = infinite.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "sparkle_pulse"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val wavePhase = if (reducedMotion) {
+        remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    } else {
+        val infinite = rememberInfiniteTransition(label = "water_wave")
+        infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "wave_phase"
+        )
+    }
+    val sparklePulse = if (reducedMotion) {
+        remember { androidx.compose.runtime.mutableFloatStateOf(0.85f) }
+    } else {
+        val infinite = rememberInfiniteTransition(label = "water_sparkle")
+        infinite.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "sparkle_pulse"
+        )
+    }
 
     val glassPath = remember { Path() }
     val backWave = remember { Path() }

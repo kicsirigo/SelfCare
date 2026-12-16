@@ -30,6 +30,15 @@ data class PatchNoteRelease(
 object PatchNotesCatalog {
     val releases: List<PatchNoteRelease> = listOf(
         PatchNoteRelease(
+            version = "v3.19.2",
+            title = "Shared OkHttp Pool, Bounded API Reads, Barcode Path Validation & Complete Reduced Motion",
+            highlights = listOf(
+                "Consolidated all 5 remote clients onto a single shared OkHttp connection & thread pool in AppContainer and added 2 MB bounded UTF-8 response reading across all remote APIs.",
+                "Added strict numeric barcode path-segment validation before OpenFoodFacts / OpenBeautyFacts requests and removed leftover Google Lens code & unused FileProvider cache path.",
+                "Completed Reduced Motion accessibility support across the animated water glass and Check-In camera overlay, plus restored 48dp touch targets on remaining compact buttons."
+            )
+        ),
+        PatchNoteRelease(
             version = "v3.19.1",
             title = "Security Hardening, Complete Backup Restore, 48dp Touch Targets & Reduced Motion",
             highlights = listOf(

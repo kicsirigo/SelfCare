@@ -28,8 +28,8 @@ android {
         applicationId = "com.selfcare.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 53
-        versionName = "3.19.1"
+        versionCode = 54
+        versionName = "3.19.2"
 
         buildConfigField(
             "String",

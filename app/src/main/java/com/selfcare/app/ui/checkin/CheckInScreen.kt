@@ -664,25 +664,35 @@ private fun CameraPreviewCard(
             null -> MaterialTheme.colorScheme.outline
         }
 
-        val infiniteTransition = rememberInfiniteTransition(label = "checkin_scanner")
-        val pulseAlpha by infiniteTransition.animateFloat(
-            initialValue = 0.45f,
-            targetValue = 0.95f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1400, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "guide_pulse"
-        )
-        val scanProgress by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(2200, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "scan_line"
-        )
+        val reducedMotion = com.selfcare.app.ui.components.rememberReducedMotion()
+        val pulseAlpha = if (reducedMotion) {
+            0.85f
+        } else {
+            val infiniteTransition = rememberInfiniteTransition(label = "checkin_scanner")
+            infiniteTransition.animateFloat(
+                initialValue = 0.45f,
+                targetValue = 0.95f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1400, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "guide_pulse"
+            ).value
+        }
+        val scanProgress = if (reducedMotion) {
+            0.5f
+        } else {
+            val infiniteTransition = rememberInfiniteTransition(label = "checkin_scanner_line")
+            infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(2200, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "scan_line"
+            ).value
+        }
 
         Box(
             modifier = Modifier

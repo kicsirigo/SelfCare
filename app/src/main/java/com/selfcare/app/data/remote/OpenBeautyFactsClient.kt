@@ -51,7 +51,7 @@ class OpenBeautyFactsClient(
     suspend fun fetchByBarcode(barcode: String): OpenBeautyFactsLookupResult =
         withContext(Dispatchers.IO) {
             val cleanBarcode = barcode.trim()
-            if (cleanBarcode.isEmpty()) {
+            if (cleanBarcode.isEmpty() || !BARCODE_PATH_REGEX.matches(cleanBarcode)) {
                 return@withContext OpenBeautyFactsLookupResult.NotFound(barcode)
             }
 
@@ -78,7 +78,7 @@ class OpenBeautyFactsClient(
                             reason = "HTTP ${response.code}"
                         )
                     }
-                    val body = response.body?.string().orEmpty()
+                    val body = response.body.readBoundedUtf8()
                     if (body.isBlank()) {
                         return@withContext OpenBeautyFactsLookupResult.OfflineOrError(
                             barcode = cleanBarcode,
@@ -137,7 +137,7 @@ class OpenBeautyFactsClient(
                             reason = "HTTP ${response.code}"
                         )
                     }
-                    val body = response.body?.string().orEmpty()
+                    val body = response.body.readBoundedUtf8()
                     if (body.isBlank()) {
                         return@withContext OpenBeautyFactsSearchResult.OfflineOrError(
                             reason = "Empty response"
@@ -227,7 +227,7 @@ class OpenBeautyFactsClient(
             try {
                 okHttpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) return@withContext emptyList()
-                    val body = response.body?.string().orEmpty()
+                    val body = response.body.readBoundedUtf8()
                     if (body.isBlank()) return@withContext emptyList()
                     val root = json.parseToJsonElement(body).jsonObject
                     val pages = root["query"]?.jsonObject?.get("pages")?.jsonObject
@@ -336,6 +336,7 @@ class OpenBeautyFactsClient(
         const val OPEN_FOOD_FACTS_BASE_URL = "https://world.openfoodfacts.org"
         const val WIKIMEDIA_COMMONS_API = "https://commons.wikimedia.org/w/api.php"
         const val USER_AGENT = "SelfCare-Android/2.4.0 (+https://github.com/kicsirigo/SelfCare)"
+        private val BARCODE_PATH_REGEX = Regex("^[0-9]{4,18}$")
 
         private val DOSAGE_OR_PACK_REGEX = Regex(
             """\b\d+([.,/]\d+)?\s*(ml|l|g|mg|mcg|µg|ug|%|iu|ne|db|pcs|tab|caps|tabletta|filmtabletta|kapszula|lágykapszula)\b""",
