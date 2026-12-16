@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Block cleartext HTTP on all supported Android API levels (including API 26-27) -->
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

@@ -373,6 +373,9 @@ class SettingsRepository(
             prefs[KEY_EVENING_REMINDER_ENABLED] = userSettings.eveningReminderEnabled
             prefs[KEY_EVENING_REMINDER_HOUR] = userSettings.eveningReminderHour.coerceIn(0, 23)
             prefs[KEY_EVENING_REMINDER_MINUTE] = userSettings.eveningReminderMinute.coerceIn(0, 59)
+            prefs[KEY_WATER_REMINDER_ENABLED] = userSettings.waterReminderEnabled
+            prefs[KEY_WATER_REMINDER_HOUR] = userSettings.waterReminderHour.coerceIn(0, 23)
+            prefs[KEY_WATER_REMINDER_MINUTE] = userSettings.waterReminderMinute.coerceIn(0, 59)
             prefs[KEY_AUTO_DELETE_CHECKIN_PHOTOS] = userSettings.autoDeleteCheckInPhotos
             prefs[KEY_HAIRCUT_THRESHOLD_PERCENT] = userSettings.haircutThresholdPercent.coerceIn(
                 UserSettings.MIN_HAIRCUT_THRESHOLD_PERCENT,
@@ -388,6 +391,37 @@ class SettingsRepository(
                 prefs[KEY_BIRTH_DATE_ISO] = userSettings.birthDateIso.trim()
             }
             prefs[KEY_BLOCK_SCREENSHOTS] = userSettings.blockScreenshots
+            prefs[KEY_DAILY_CALORIE_TARGET] = userSettings.dailyCalorieTarget.coerceIn(1000, 6000)
+            prefs[KEY_DAILY_PROTEIN_TARGET] = userSettings.dailyProteinTargetGrams.coerceIn(40, 400)
+            prefs[KEY_DAILY_CARBS_TARGET] = userSettings.dailyCarbsTargetGrams.coerceIn(20, 700)
+            prefs[KEY_DAILY_FAT_TARGET] = userSettings.dailyFatTargetGrams.coerceIn(20, 250)
+            prefs[KEY_DAILY_WATER_TARGET_ML] = userSettings.dailyWaterTargetMl.coerceIn(1000, 6000)
+            if (userSettings.bodyWeightKg != null) {
+                prefs[KEY_BODY_WEIGHT_KG] = userSettings.bodyWeightKg.coerceIn(30f, 250f)
+            } else {
+                prefs.remove(KEY_BODY_WEIGHT_KG)
+            }
+            if (userSettings.targetWeightKg != null) {
+                prefs[KEY_TARGET_WEIGHT_KG] = userSettings.targetWeightKg.coerceIn(30f, 250f)
+            } else {
+                prefs.remove(KEY_TARGET_WEIGHT_KG)
+            }
+            if (userSettings.bodyHeightCm != null) {
+                prefs[KEY_BODY_HEIGHT_CM] = userSettings.bodyHeightCm.coerceIn(120, 240)
+            } else {
+                prefs.remove(KEY_BODY_HEIGHT_CM)
+            }
+            prefs[KEY_BODY_IS_MALE] = userSettings.bodyIsMale
+            prefs[KEY_BODY_ACTIVITY_LEVEL] = userSettings.bodyActivityLevel
+            prefs[KEY_BODY_MACRO_GOAL] = userSettings.bodyMacroGoal
+            val orderCsv = userSettings.routineProductOrderIds.distinct().joinToString(",")
+            if (orderCsv.isEmpty()) {
+                prefs.remove(KEY_ROUTINE_PRODUCT_ORDER)
+            } else {
+                prefs[KEY_ROUTINE_PRODUCT_ORDER] = orderCsv
+            }
+            // Note: KEY_HAS_COMPLETED_ONBOARDING, KEY_LAST_SEEN_VERSION_CODE, and
+            // KEY_GEMINI_API_KEY_ENC are intentionally preserved locally across backup imports.
         }
     }
 

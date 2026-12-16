@@ -37,8 +37,26 @@ data class BackupSettings(
     val eveningReminderEnabled: Boolean = false,
     val eveningReminderHour: Int = 21,
     val eveningReminderMinute: Int = 0,
+    val waterReminderEnabled: Boolean = false,
+    val waterReminderHour: Int = 15,
+    val waterReminderMinute: Int = 0,
     val autoDeleteCheckInPhotos: Boolean = false,
-    val haircutThresholdPercent: Int = UserSettings.DEFAULT_HAIRCUT_THRESHOLD_PERCENT
+    val haircutThresholdPercent: Int = UserSettings.DEFAULT_HAIRCUT_THRESHOLD_PERCENT,
+    val shaveIntervalDays: Int = UserSettings.DEFAULT_SHAVE_INTERVAL_DAYS,
+    val birthDateIso: String? = null,
+    val blockScreenshots: Boolean = false,
+    val dailyCalorieTarget: Int = UserSettings.DEFAULT_CALORIE_TARGET,
+    val dailyProteinTargetGrams: Int = UserSettings.DEFAULT_PROTEIN_TARGET,
+    val dailyCarbsTargetGrams: Int = UserSettings.DEFAULT_CARBS_TARGET,
+    val dailyFatTargetGrams: Int = UserSettings.DEFAULT_FAT_TARGET,
+    val dailyWaterTargetMl: Int = UserSettings.DEFAULT_WATER_TARGET_ML,
+    val bodyWeightKg: Float? = null,
+    val targetWeightKg: Float? = null,
+    val bodyHeightCm: Int? = null,
+    val bodyIsMale: Boolean = true,
+    val bodyActivityLevel: String = "MODERATE",
+    val bodyMacroGoal: String = "MAINTAIN",
+    val routineProductOrderIds: List<Long> = emptyList()
 )
 
 @Serializable
@@ -382,8 +400,26 @@ private fun UserSettings.toBackup(): BackupSettings = BackupSettings(
     eveningReminderEnabled = eveningReminderEnabled,
     eveningReminderHour = eveningReminderHour,
     eveningReminderMinute = eveningReminderMinute,
+    waterReminderEnabled = waterReminderEnabled,
+    waterReminderHour = waterReminderHour,
+    waterReminderMinute = waterReminderMinute,
     autoDeleteCheckInPhotos = autoDeleteCheckInPhotos,
-    haircutThresholdPercent = haircutThresholdPercent
+    haircutThresholdPercent = haircutThresholdPercent,
+    shaveIntervalDays = shaveIntervalDays,
+    birthDateIso = birthDateIso,
+    blockScreenshots = blockScreenshots,
+    dailyCalorieTarget = dailyCalorieTarget,
+    dailyProteinTargetGrams = dailyProteinTargetGrams,
+    dailyCarbsTargetGrams = dailyCarbsTargetGrams,
+    dailyFatTargetGrams = dailyFatTargetGrams,
+    dailyWaterTargetMl = dailyWaterTargetMl,
+    bodyWeightKg = bodyWeightKg,
+    targetWeightKg = targetWeightKg,
+    bodyHeightCm = bodyHeightCm,
+    bodyIsMale = bodyIsMale,
+    bodyActivityLevel = bodyActivityLevel,
+    bodyMacroGoal = bodyMacroGoal,
+    routineProductOrderIds = routineProductOrderIds
 )
 
 private fun BackupSettings.toUserSettings(): UserSettings = UserSettings(
@@ -397,11 +433,32 @@ private fun BackupSettings.toUserSettings(): UserSettings = UserSettings(
     eveningReminderEnabled = eveningReminderEnabled,
     eveningReminderHour = eveningReminderHour.coerceIn(0, 23),
     eveningReminderMinute = eveningReminderMinute.coerceIn(0, 59),
+    waterReminderEnabled = waterReminderEnabled,
+    waterReminderHour = waterReminderHour.coerceIn(0, 23),
+    waterReminderMinute = waterReminderMinute.coerceIn(0, 59),
     autoDeleteCheckInPhotos = autoDeleteCheckInPhotos,
     haircutThresholdPercent = haircutThresholdPercent.coerceIn(
         UserSettings.MIN_HAIRCUT_THRESHOLD_PERCENT,
         UserSettings.MAX_HAIRCUT_THRESHOLD_PERCENT
-    )
+    ),
+    shaveIntervalDays = shaveIntervalDays.coerceIn(
+        UserSettings.MIN_SHAVE_INTERVAL_DAYS,
+        UserSettings.MAX_SHAVE_INTERVAL_DAYS
+    ),
+    birthDateIso = birthDateIso?.takeIf { it.isNotBlank() },
+    blockScreenshots = blockScreenshots,
+    dailyCalorieTarget = dailyCalorieTarget.coerceIn(1000, 6000),
+    dailyProteinTargetGrams = dailyProteinTargetGrams.coerceIn(40, 400),
+    dailyCarbsTargetGrams = dailyCarbsTargetGrams.coerceIn(20, 700),
+    dailyFatTargetGrams = dailyFatTargetGrams.coerceIn(20, 250),
+    dailyWaterTargetMl = dailyWaterTargetMl.coerceIn(1000, 6000),
+    bodyWeightKg = bodyWeightKg?.coerceIn(30f, 250f),
+    targetWeightKg = targetWeightKg?.coerceIn(30f, 250f),
+    bodyHeightCm = bodyHeightCm?.coerceIn(120, 240),
+    bodyIsMale = bodyIsMale,
+    bodyActivityLevel = bodyActivityLevel,
+    bodyMacroGoal = bodyMacroGoal,
+    routineProductOrderIds = routineProductOrderIds.distinct()
 )
 
 private fun RoutineLogEntity.toBackup(): BackupRoutineLog = BackupRoutineLog(

@@ -885,15 +885,13 @@ private fun RoutineProductRow(
             }
             IconButton(
                 onClick = onRenameClick,
-                modifier = Modifier
-                    .size(32.dp)
-                    .testTag("routine_rename_btn_${product.id}")
+                modifier = Modifier.testTag("routine_rename_btn_${product.id}")
             ) {
                 Icon(
                     imageVector = AppIcons.Edit,
                     contentDescription = stringResource(R.string.routine_rename_title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
             Checkbox(

@@ -657,12 +657,12 @@ fun ShelfScreenContent(
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(onClick = onDismissOfflineFallback, modifier = Modifier.size(24.dp)) {
+                        IconButton(onClick = onDismissOfflineFallback) {
                             Icon(
                                 imageVector = AppIcons.Close,
                                 contentDescription = stringResource(R.string.action_close),
                                 tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -918,11 +918,11 @@ private fun OfflineFallbackBanner(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = AppIcons.Close,
                         contentDescription = stringResource(R.string.action_close),
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

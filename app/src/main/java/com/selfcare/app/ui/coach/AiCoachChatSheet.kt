@@ -358,11 +358,11 @@ fun AiCoachChatSheet(
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(onClick = viewModel::clearError, modifier = Modifier.size(24.dp)) {
+                        IconButton(onClick = viewModel::clearError) {
                             Icon(
                                 imageVector = AppIcons.Close,
                                 contentDescription = stringResource(R.string.action_close),
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

@@ -155,12 +155,16 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingShareIntent(incoming: Intent?) {
         if (incoming?.action == Intent.ACTION_SEND && incoming.type == "text/plain") {
-            val subject = incoming.getStringExtra(Intent.EXTRA_SUBJECT)
-            val text = incoming.getStringExtra(Intent.EXTRA_TEXT)
+            val subject = incoming.getStringExtra(Intent.EXTRA_SUBJECT)?.take(MAX_SHARED_TEXT_CHARS)
+            val text = incoming.getStringExtra(Intent.EXTRA_TEXT)?.take(MAX_SHARED_TEXT_CHARS)
             if (!subject.isNullOrBlank() || !text.isNullOrBlank()) {
                 sharedProductFlow.value = subject to text
             }
         }
+    }
+
+    companion object {
+        private const val MAX_SHARED_TEXT_CHARS = 4096
     }
 }
 

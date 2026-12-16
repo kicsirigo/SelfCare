@@ -30,6 +30,15 @@ data class PatchNoteRelease(
 object PatchNotesCatalog {
     val releases: List<PatchNoteRelease> = listOf(
         PatchNoteRelease(
+            version = "v3.19.1",
+            title = "Security Hardening, Complete Backup Restore, 48dp Touch Targets & Reduced Motion",
+            highlights = listOf(
+                "Added Android Network Security Config blocking cleartext HTTP traffic across all supported API levels (including API 26-27) and bounded incoming ACTION_SEND share payloads.",
+                "Upgraded JSON Backup & Restore to preserve nutrition/macro/water targets, body profile, and custom routine order while keeping local onboarding status and encrypted API key intact.",
+                "Improved accessibility: restored full 48dp Material 3 touch targets on compact close/edit buttons and added system Reduced Motion support for 120Hz infinite animations."
+            )
+        ),
+        PatchNoteRelease(
             version = "v3.19.0",
             title = "First-Launch Onboarding Cards & Beginner Groq API Key Guide",
             highlights = listOf(

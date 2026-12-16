@@ -1,6 +1,8 @@
 package com.selfcare.app.ui.components
 
+import android.provider.Settings
 import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -97,6 +99,23 @@ fun expressiveMorphShape(
 }
 
 /**
+ * Respects Android's system-wide "Remove animations" / Reduced Motion accessibility setting.
+ */
+@Composable
+fun rememberReducedMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        }.getOrDefault(false)
+    }
+}
+
+/**
  * 120Hz zero-recomposition GPU-drawn 3-dot wave indicator for AI Coach & AI Web Search loading states.
  */
 @Composable
@@ -104,26 +123,31 @@ fun ExpressiveThinkingDots(
     color: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "expressive_thinking")
-    val phase = infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1050, easing = androidx.compose.animation.core.LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "thinking_phase"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val phaseValue = if (reducedMotion) {
+        0f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "expressive_thinking")
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2.0 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1050, easing = androidx.compose.animation.core.LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "thinking_phase"
+        ).value
+    }
     Canvas(
         modifier = modifier.size(width = 48.dp, height = 18.dp)
     ) {
-        val t = phase.value
+        val t = phaseValue
         val baseRadius = size.height * 0.20f
         val spacing = size.width / 4f
         val centerY = size.height * 0.54f
-        val amplitude = size.height * 0.24f
+        val amplitude = if (reducedMotion) 0f else size.height * 0.24f
         for (i in 0 until 3) {
-            val wave = sin((t - i * 0.85f).toDouble()).toFloat()
+            val wave = if (reducedMotion) 0f else sin((t - i * 0.85f).toDouble()).toFloat()
             val y = centerY - wave * amplitude
             val r = baseRadius * (0.85f + 0.28f * ((wave + 1f) * 0.5f))
             val alpha = (0.45f + 0.55f * ((wave + 1f) * 0.5f)).coerceIn(0.35f, 1f)
@@ -221,25 +245,35 @@ fun BreathingNeonHalo(
     size: Dp = 74.dp,
     content: @Composable () -> Unit
 ) {
-    val infinite = rememberInfiniteTransition(label = "ai_fab_halo")
-    val pulseState = infinite.animateFloat(
-        initialValue = 0.88f,
-        targetValue = 1.14f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "halo_scale"
-    )
-    val glowAlphaState = infinite.animateFloat(
-        initialValue = 0.22f,
-        targetValue = 0.45f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "halo_alpha"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val pulseState = if (reducedMotion) {
+        remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    } else {
+        val infinite = rememberInfiniteTransition(label = "ai_fab_halo")
+        infinite.animateFloat(
+            initialValue = 0.88f,
+            targetValue = 1.14f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "halo_scale"
+        )
+    }
+    val glowAlphaState = if (reducedMotion) {
+        remember { androidx.compose.runtime.mutableFloatStateOf(0.28f) }
+    } else {
+        val infinite = rememberInfiniteTransition(label = "ai_fab_halo_alpha")
+        infinite.animateFloat(
+            initialValue = 0.22f,
+            targetValue = 0.45f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "halo_alpha"
+        )
+    }
     val radialBrush = remember(color) {
         Brush.radialGradient(
             colors = listOf(color, color.copy(alpha = 0f))
@@ -278,21 +312,30 @@ fun AnimatedStreakFlamePill(
 ) {
     if (streakDays <= 0) return
 
-    val infinite = rememberInfiniteTransition(label = "streak_flame")
-    val phaseState = infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1350, easing = androidx.compose.animation.core.LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "flame_phase"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val phaseState = if (reducedMotion) {
+        remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    } else {
+        val infinite = rememberInfiniteTransition(label = "streak_flame")
+        infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1350, easing = androidx.compose.animation.core.LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "flame_phase"
+        )
+    }
     val popScale = remember { Animatable(1f) }
-    LaunchedEffect(streakDays) {
-        popScale.snapTo(0.84f)
-        popScale.animateTo(1.08f, ExpressiveMotion.bouncySpring())
-        popScale.animateTo(1.0f, ExpressiveMotion.spatialSpring())
+    LaunchedEffect(streakDays, reducedMotion) {
+        if (reducedMotion) {
+            popScale.snapTo(1f)
+        } else {
+            popScale.snapTo(0.84f)
+            popScale.animateTo(1.08f, ExpressiveMotion.bouncySpring())
+            popScale.animateTo(1.0f, ExpressiveMotion.spatialSpring())
+        }
     }
 
     val outerFlamePath = remember { Path() }
