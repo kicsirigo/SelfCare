@@ -615,12 +615,31 @@ private fun SelfCareScaffold(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            val reducedMotion = com.selfcare.app.ui.components.rememberReducedMotion()
             AnimatedContent(
                 targetState = currentDestination,
                 transitionSpec = {
-                    (fadeIn(animationSpec = tween(180)) +
-                        scaleIn(initialScale = 0.965f, animationSpec = ExpressiveMotion.spatialSpring())) togetherWith
-                        fadeOut(animationSpec = tween(110))
+                    if (reducedMotion) {
+                        fadeIn(animationSpec = tween(120)) togetherWith fadeOut(animationSpec = tween(90))
+                    } else {
+                        val initialIdx = bottomDestinations.indexOf(initialState)
+                        val targetIdx = bottomDestinations.indexOf(targetState)
+                        if (initialIdx >= 0 && targetIdx >= 0 && initialIdx != targetIdx) {
+                            val forward = targetIdx > initialIdx
+                            (androidx.compose.animation.slideInHorizontally(
+                                animationSpec = ExpressiveMotion.spatialSpring(),
+                                initialOffsetX = { fullWidth -> if (forward) fullWidth / 8 else -fullWidth / 8 }
+                            ) + fadeIn(animationSpec = tween(170))) togetherWith
+                                (androidx.compose.animation.slideOutHorizontally(
+                                    animationSpec = tween(130),
+                                    targetOffsetX = { fullWidth -> if (forward) -fullWidth / 10 else fullWidth / 10 }
+                                ) + fadeOut(animationSpec = tween(110)))
+                        } else {
+                            (fadeIn(animationSpec = tween(170)) +
+                                scaleIn(initialScale = 0.97f, animationSpec = ExpressiveMotion.spatialSpring())) togetherWith
+                                fadeOut(animationSpec = tween(110))
+                        }
+                    }
                 },
                 label = "nav_tab_transition"
             ) { targetDestination ->

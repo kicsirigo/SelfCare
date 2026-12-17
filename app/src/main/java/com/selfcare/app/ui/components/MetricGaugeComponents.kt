@@ -102,6 +102,7 @@ fun HeroScoreRing(
                 text = centerValue,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum",
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 ),
                 maxLines = 1,

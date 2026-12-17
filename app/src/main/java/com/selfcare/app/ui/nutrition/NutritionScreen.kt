@@ -92,6 +92,7 @@ import com.selfcare.app.ui.components.AnimatedWaterGlass
 import com.selfcare.app.ui.components.CelebrationOverlay
 import com.selfcare.app.ui.icons.AppIcons
 import com.selfcare.app.ui.theme.NeonGreen
+import com.selfcare.app.ui.theme.SelfCareThemeTokens
 import com.selfcare.app.ui.theme.NeonWarning
 import java.time.LocalDate
 import java.time.LocalTime
@@ -586,7 +587,7 @@ fun NutritionScreen(
                             Text(
                                 text = stringResource(R.string.nutrition_remote_results),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFF38BDF8)
+                                color = SelfCareThemeTokens.colors.hydration
                             )
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(state.remoteMatches) { remote ->
@@ -702,7 +703,7 @@ fun NutritionScreen(
                                     text = stringResource(slotLabelRes),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF38BDF8)
+                                    color = SelfCareThemeTokens.colors.hydration
                                 )
                                 Text(
                                     text = "$slotKcal kcal",
@@ -748,14 +749,15 @@ private fun CalorieMacroSummaryCard(
     val ringColor = when {
         isOver -> MaterialTheme.colorScheme.error
         state.totalCalories >= (targetKcal * 0.90f) -> NeonGreen
-        else -> Color(0xFF38BDF8)
+        else -> SelfCareThemeTokens.colors.hydration
     }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("nutrition_summary_card"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, SelfCareThemeTokens.colors.heroBorder)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -875,7 +877,7 @@ private fun CalorieMacroSummaryCard(
                         label = stringResource(R.string.nutrition_carbs),
                         current = state.totalCarbs,
                         target = state.carbsTarget,
-                        color = Color(0xFF38BDF8)
+                        color = SelfCareThemeTokens.colors.hydration
                     )
                     MacroBarRow(
                         label = stringResource(R.string.nutrition_fat),
@@ -916,7 +918,7 @@ private fun CalorieMacroSummaryCard(
                 Text(
                     text = weightSummary,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF38BDF8)
+                    color = SelfCareThemeTokens.colors.hydration
                 )
             }
 
@@ -1008,8 +1010,8 @@ private fun HydrationGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("nutrition_water_card"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = if (reached) BorderStroke(1.dp, NeonGreen.copy(alpha = 0.65f)) else null
+        colors = CardDefaults.cardColors(containerColor = SelfCareThemeTokens.colors.surfaceQuiet),
+        border = if (reached) BorderStroke(1.dp, SelfCareThemeTokens.colors.heroBorder) else null
     ) {
         Row(
             modifier = Modifier
@@ -1027,7 +1029,7 @@ private fun HydrationGlassCard(
                 FloatingDeltaPopup(
                     triggerKey = waterPopupKey,
                     text = waterPopupText,
-                    color = if (reached) NeonGreen else Color(0xFF38BDF8)
+                    color = if (reached) NeonGreen else SelfCareThemeTokens.colors.hydration
                 )
             }
 
@@ -1051,7 +1053,7 @@ private fun HydrationGlassCard(
                             suffix = " / $targetMl ml ($pct%)",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (reached) NeonGreen else Color(0xFF38BDF8)
+                            color = if (reached) NeonGreen else SelfCareThemeTokens.colors.hydration
                         )
                     }
                     if (canUndo) {
@@ -1173,7 +1175,7 @@ private fun MealTimingCard(
                     mins
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF38BDF8)
+                color = SelfCareThemeTokens.colors.hydration
             )
             if (summary.hasLateNightMeal) {
                 Text(
@@ -1403,7 +1405,7 @@ private fun MealConfirmationDialog(
                             "AI: ${pending.modelUsed}"
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (pending.isDatabaseGrounded) NeonGreen else Color(0xFF38BDF8)
+                        color = if (pending.isDatabaseGrounded) NeonGreen else SelfCareThemeTokens.colors.hydration
                     )
                 }
             }
@@ -1584,7 +1586,7 @@ private fun MealConfirmationDialog(
                                             Icon(
                                                 imageVector = AppIcons.Globe,
                                                 contentDescription = stringResource(R.string.nutrition_source_open_link),
-                                                tint = Color(0xFF38BDF8),
+                                                tint = SelfCareThemeTokens.colors.hydration,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
@@ -1610,7 +1612,7 @@ private fun MealConfirmationDialog(
                                 pending.detectedIngredients
                             ),
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF38BDF8)
+                            color = SelfCareThemeTokens.colors.hydration
                         )
                     }
                     if (pending.clarificationQuestion.isNotBlank()) {
@@ -2157,7 +2159,7 @@ private fun NutritionDateSwitcherBar(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isToday) MaterialTheme.colorScheme.onSurface else Color(0xFF38BDF8)
+                    color = if (isToday) MaterialTheme.colorScheme.onSurface else SelfCareThemeTokens.colors.hydration
                 )
             }
             TextButton(

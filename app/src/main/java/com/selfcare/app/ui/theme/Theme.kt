@@ -6,7 +6,62 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+
+@Immutable
+data class SelfCareSemanticColors(
+    val hydration: Color,
+    val protein: Color,
+    val carbs: Color,
+    val fat: Color,
+    val warning: Color,
+    val heroBorder: Color,
+    val surfaceQuiet: Color
+)
+
+private val LightSemanticColors = SelfCareSemanticColors(
+    hydration = HydrationLight,
+    protein = ProteinLight,
+    carbs = CarbsLight,
+    fat = FatLight,
+    warning = WarningLight,
+    heroBorder = SagePrimaryLight.copy(alpha = 0.30f),
+    surfaceQuiet = SurfaceQuietLight
+)
+
+private val DarkSemanticColors = SelfCareSemanticColors(
+    hydration = HydrationDark,
+    protein = ProteinDark,
+    carbs = CarbsDark,
+    fat = FatDark,
+    warning = WarningDark,
+    heroBorder = NeonGreen.copy(alpha = 0.38f),
+    surfaceQuiet = SurfaceQuietDark
+)
+
+private val AmoledSemanticColors = SelfCareSemanticColors(
+    hydration = HydrationDark,
+    protein = ProteinDark,
+    carbs = CarbsDark,
+    fat = FatDark,
+    warning = WarningDark,
+    heroBorder = NeonGreen.copy(alpha = 0.42f),
+    surfaceQuiet = SurfaceQuietAmoled
+)
+
+val LocalSelfCareColors = staticCompositionLocalOf { AmoledSemanticColors }
+
+object SelfCareThemeTokens {
+    val colors: SelfCareSemanticColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSelfCareColors.current
+}
 
 private val SelfCareShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -111,11 +166,18 @@ fun SelfCareTheme(
         ThemeMode.DARK -> DarkColorScheme
         ThemeMode.AMOLED -> AmoledColorScheme
     }
+    val semanticColors = when (themeMode) {
+        ThemeMode.LIGHT -> LightSemanticColors
+        ThemeMode.DARK -> DarkSemanticColors
+        ThemeMode.AMOLED -> AmoledSemanticColors
+    }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = SelfCareTypography,
-        shapes = SelfCareShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalSelfCareColors provides semanticColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = SelfCareTypography,
+            shapes = SelfCareShapes,
+            content = content
+        )
+    }
 }

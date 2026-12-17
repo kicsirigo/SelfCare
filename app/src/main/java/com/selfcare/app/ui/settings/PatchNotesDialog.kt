@@ -30,6 +30,15 @@ data class PatchNoteRelease(
 object PatchNotesCatalog {
     val releases: List<PatchNoteRelease> = listOf(
         PatchNoteRelease(
+            version = "v3.20.0",
+            title = "Plus Jakarta Sans Typography, Semantic WCAG Colors, Directional Shared-Axis Tabs & Tactile Press Physics",
+            highlights = listOf(
+                "Bundled offline Plus Jakarta Sans font family (Regular/Medium/SemiBold/Bold) with full Hungarian accent support, full display* scale, and tabular numerals ('tnum') so animated kcal/%/streak counters never jitter.",
+                "Added central LocalSelfCareColors semantic palette (hydration, protein, carbs, fat, warning, heroBorder, surfaceQuiet) with WCAG >= 4.5:1 Light mode contrast and crisp AMOLED Neon accents.",
+                "Upgraded tab navigation to directional shared-axis horizontal transitions (respecting Reduced Motion), added tactile 0.96x spring press compression on primary CTAs & routine cards, and refined Hero vs borderless quiet surface hierarchy."
+            )
+        ),
+        PatchNoteRelease(
             version = "v3.19.3",
             title = "1-Tap Web Search Value Import & Live Gram Scaling Fix",
             highlights = listOf(

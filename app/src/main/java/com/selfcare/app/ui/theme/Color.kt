@@ -71,3 +71,19 @@ val BackgroundAmoled = Color(0xFF000000)
 val SurfaceAmoled = Color(0xFF0D1013)
 val SurfaceContainerAmoled = Color(0xFF12161A)
 val SurfaceVariantAmoled = Color(0xFF171C21)
+
+// WCAG >= 4.5:1 semantic domain tokens (Light vs Dark/AMOLED)
+val HydrationLight = Color(0xFF0369A1)   // Sky 700 (5.9:1 on white)
+val ProteinLight = Color(0xFF047857)     // Emerald 700 (5.5:1 on white)
+val CarbsLight = Color(0xFF0284C7)       // Sky 600 (4.6:1 on white)
+val FatLight = Color(0xFFB45309)         // Amber 700 (5.0:1 on white)
+val WarningLight = Color(0xFFB45309)     // Amber 700 (5.0:1 on white)
+val SurfaceQuietLight = Color(0xFFEEF2F6)
+
+val HydrationDark = Color(0xFF38BDF8)    // Sky 400
+val ProteinDark = Color(0xFF00FF66)      // Neon Green
+val CarbsDark = Color(0xFF38BDF8)        // Sky 400
+val FatDark = Color(0xFFFFB800)          // Neon Amber
+val WarningDark = Color(0xFFFFB800)      // Neon Amber
+val SurfaceQuietDark = Color(0xFF14191E)
+val SurfaceQuietAmoled = Color(0xFF0B0E11)

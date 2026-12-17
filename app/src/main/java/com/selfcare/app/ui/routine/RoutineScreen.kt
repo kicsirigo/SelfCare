@@ -66,10 +66,13 @@ import com.selfcare.app.ui.components.AnimatedStreakFlamePill
 import com.selfcare.app.ui.components.CelebrationOverlay
 import com.selfcare.app.ui.components.ExpressiveMotion
 import com.selfcare.app.ui.components.HeroScoreRing
+import com.selfcare.app.ui.components.bounceClick
 import com.selfcare.app.ui.components.expressiveSpringSize
+import com.selfcare.app.ui.components.pressScale
 import com.selfcare.app.ui.icons.AppIcons
 import com.selfcare.app.ui.theme.NeonGreen
 import com.selfcare.app.ui.theme.NeonWarning
+import com.selfcare.app.ui.theme.SelfCareThemeTokens
 
 @Composable
 fun RoutineScreen(
@@ -350,14 +353,17 @@ fun RoutineScreenContent(
                     }
 
                     // Primary bright CTA only when NOT yet completed; subtle OutlinedButton when already done
+                    val completeCtaInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     if (state.isCompletedToday) {
                         OutlinedButton(
                             onClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onCompleteRoutine()
                             },
+                            interactionSource = completeCtaInteraction,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .pressScale(completeCtaInteraction)
                                 .testTag(completeBtnTag)
                         ) {
                             Icon(
@@ -375,8 +381,10 @@ fun RoutineScreenContent(
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onCompleteRoutine()
                             },
+                            interactionSource = completeCtaInteraction,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .pressScale(completeCtaInteraction)
                                 .testTag(completeBtnTag)
                         ) {
                             Icon(
@@ -398,8 +406,7 @@ fun RoutineScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .expressiveSpringSize(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                colors = CardDefaults.cardColors(containerColor = SelfCareThemeTokens.colors.surfaceQuiet)
             ) {
                 Column(
                     modifier = Modifier
@@ -803,13 +810,15 @@ private fun RoutineProductRow(
         modifier = modifier
             .fillMaxWidth()
             .alpha(cardAlpha)
-            .clickable {
+            .bounceClick(pressedScale = 0.97f) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onToggle()
             }
             .testTag("routine_product_item_${product.id}"),
-        colors = CardDefaults.cardColors(containerColor = rowBgColor),
-        border = BorderStroke(1.dp, rowBorderColor)
+        colors = CardDefaults.cardColors(
+            containerColor = if (isIncluded) rowBgColor else SelfCareThemeTokens.colors.surfaceQuiet
+        ),
+        border = if (isIncluded) BorderStroke(1.dp, rowBorderColor) else null
     ) {
         Row(
             modifier = Modifier

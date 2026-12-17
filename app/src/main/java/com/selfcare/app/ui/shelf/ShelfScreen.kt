@@ -84,6 +84,7 @@ import com.selfcare.app.ui.components.expressiveSpringSize
 import com.selfcare.app.ui.icons.AppIcons
 import com.selfcare.app.ui.nutrition.InAppFoodCameraDialog
 import com.selfcare.app.ui.theme.NeonWarning
+import com.selfcare.app.ui.theme.SelfCareThemeTokens
 import java.io.File
 
 @Composable
@@ -209,7 +210,7 @@ fun ShelfScreenContent(
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val isVisionAi = pending.source == "GEMINI_VISION" || pending.source == "GOOGLE_LENS"
-                    val pillColor = if (isVisionAi) Color(0xFF38BDF8) else NeonWarning
+                    val pillColor = if (isVisionAi) SelfCareThemeTokens.colors.hydration else SelfCareThemeTokens.colors.warning
                     Surface(
                         color = pillColor.copy(alpha = 0.14f),
                         shape = RoundedCornerShape(12.dp),

@@ -60,6 +60,7 @@ import com.selfcare.app.ui.components.expressiveSpringSize
 import com.selfcare.app.ui.icons.AppIcons
 import com.selfcare.app.ui.onboarding.GroqSetupGuideDialog
 import com.selfcare.app.ui.theme.NeonGreen
+import com.selfcare.app.ui.theme.SelfCareThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -140,7 +141,7 @@ fun AiCoachChatSheet(
                             Text(
                                 text = state.lastModelUsed,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF38BDF8)
+                                color = SelfCareThemeTokens.colors.hydration
                             )
                         }
                     }
@@ -216,7 +217,7 @@ fun AiCoachChatSheet(
                             Text(
                                 text = stringResource(R.string.privacy_no_ai_training_note),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF38BDF8)
+                                color = SelfCareThemeTokens.colors.hydration
                             )
                             val p1 = stringResource(R.string.ai_coach_prompt_timing)
                             val p2 = stringResource(R.string.ai_coach_prompt_missing)

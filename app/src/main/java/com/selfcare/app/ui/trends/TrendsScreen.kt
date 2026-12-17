@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.selfcare.app.ui.theme.NeonGreen
+import com.selfcare.app.ui.theme.SelfCareThemeTokens
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.selfcare.app.R
 import com.selfcare.app.data.local.entity.FaceCheckInEntity
@@ -887,7 +888,7 @@ private fun WeightAndNutritionTrendCard(
                     Text(
                         text = stringResource(R.string.trends_calorie_chart_target, uiState.dailyCalorieTarget),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF38BDF8)
+                        color = SelfCareThemeTokens.colors.hydration
                     )
                 }
                 Row(
@@ -930,7 +931,7 @@ private fun CalorieHistoryBarChart(
     ).toFloat()
     val errorColor = MaterialTheme.colorScheme.error
     val emptyBarColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-    val blueColor = Color(0xFF38BDF8)
+    val blueColor = SelfCareThemeTokens.colors.hydration
     val dateFmt = remember { DateTimeFormatter.ofPattern("MM.dd", Locale.US) }
     val firstDate = remember(bars) { LocalDate.ofEpochDay(bars.first().dateEpochDay).format(dateFmt) }
     val midDate = remember(bars) { LocalDate.ofEpochDay(bars[bars.size / 2].dateEpochDay).format(dateFmt) }

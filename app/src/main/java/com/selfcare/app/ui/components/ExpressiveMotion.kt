@@ -16,7 +16,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.composed
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
@@ -161,6 +165,46 @@ fun ExpressiveThinkingDots(
 }
 
 /**
+ * Tactile 0.96x spring press feedback for primary CTAs and interactive cards.
+ * Respects system Reduced Motion.
+ */
+fun Modifier.pressScale(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float = 0.96f
+): Modifier = composed {
+    val reducedMotion = rememberReducedMotion()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (isPressed && !reducedMotion) pressedScale else 1f,
+        animationSpec = ExpressiveMotion.spatialSpring(),
+        label = "tactile_press_scale"
+    )
+    this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+/**
+ * Clickable modifier with tactile 0.96x spring press compression (respects Reduced Motion).
+ */
+fun Modifier.bounceClick(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.96f,
+    onClick: () -> Unit
+): Modifier = composed {
+    val interactionSource = remember { MutableInteractionSource() }
+    this
+        .pressScale(interactionSource = interactionSource, pressedScale = pressedScale)
+        .clickable(
+            interactionSource = interactionSource,
+            indication = androidx.compose.foundation.LocalIndication.current,
+            enabled = enabled,
+            onClick = onClick
+        )
+}
+
+/**
  * Smooth odometer-like rolling integer text for calories, water ml, and remaining budgets.
  */
 @Composable
@@ -173,14 +217,15 @@ fun AnimatedRollingInt(
     fontWeight: FontWeight? = FontWeight.Bold,
     color: Color = MaterialTheme.colorScheme.onSurface
 ) {
+    val reducedMotion = rememberReducedMotion()
     val animated by animateIntAsState(
         targetValue = targetValue,
-        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 420, easing = FastOutSlowInEasing),
         label = "rolling_int"
     )
     Text(
         text = "$prefix$animated$suffix",
-        style = style,
+        style = style.copy(fontFeatureSettings = "tnum"),
         fontWeight = fontWeight,
         color = color,
         modifier = modifier
