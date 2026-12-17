@@ -30,6 +30,15 @@ data class PatchNoteRelease(
 object PatchNotesCatalog {
     val releases: List<PatchNoteRelease> = listOf(
         PatchNoteRelease(
+            version = "v3.20.1",
+            title = "External Browser Link Fix, Async Shelf Thumbnails & Global Bug Sweep",
+            highlights = listOf(
+                "Fixed external browser links (Web Search Globe button, Groq Console guide, and Groq Data Controls) failing silently from localized ContextWrapper by adding FLAG_ACTIVITY_NEW_TASK.",
+                "Moved Product Shelf photo thumbnail decoding off the main UI thread onto Dispatchers.IO with downsampled 256px decoding for silky 120Hz scrolling and lower memory usage.",
+                "Fixed midnight date rollover for the Nutrition 'Yesterday' label and eliminated all remaining !! non-null assertions across app sources."
+            )
+        ),
+        PatchNoteRelease(
             version = "v3.20.0",
             title = "Plus Jakarta Sans Typography, Semantic WCAG Colors, Directional Shared-Axis Tabs & Tactile Press Physics",
             highlights = listOf(

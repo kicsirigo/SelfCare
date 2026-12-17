@@ -217,17 +217,18 @@ fun SelfCareRoot(
     var requestOpenSettingsNonce by rememberSaveable { mutableStateOf(0) }
 
     val isRobolectric = Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
-    val showAutoOnboarding = loadedSettings != null &&
+    val persistedSettings = loadedSettings
+    val showAutoOnboarding = persistedSettings != null &&
         !onboardingDismissedInSession &&
         !isRobolectric &&
-        !loadedSettings!!.hasCompletedOnboarding &&
-        loadedSettings!!.lastSeenVersionCode == 0
+        !persistedSettings.hasCompletedOnboarding &&
+        persistedSettings.lastSeenVersionCode == 0
 
-    val showAutoPatchNotes = loadedSettings != null &&
+    val showAutoPatchNotes = persistedSettings != null &&
         !showAutoOnboarding &&
         !patchNotesDismissedInSession &&
         !isRobolectric &&
-        loadedSettings!!.lastSeenVersionCode < BuildConfig.VERSION_CODE
+        persistedSettings.lastSeenVersionCode < BuildConfig.VERSION_CODE
 
     CompositionLocalProvider(*providers) {
         SelfCareTheme(themeMode = settings.themeMode) {

@@ -588,7 +588,7 @@ fun SettingsScreenContent(
                                         Intent(
                                             Intent.ACTION_VIEW,
                                             Uri.parse("https://console.groq.com/settings/data-controls")
-                                        )
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     )
                                 }
                             },

@@ -1579,6 +1579,7 @@ private fun MealConfirmationDialog(
                                                 runCatching {
                                                     context.startActivity(
                                                         Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                                     )
                                                 }
                                             }
@@ -2120,7 +2121,7 @@ private fun NutritionDateSwitcherBar(
     onNextDay: () -> Unit,
     onJumpToToday: () -> Unit
 ) {
-    val todayEpoch = remember { LocalDate.now().toEpochDay() }
+    val todayEpoch = remember(selectedEpochDay, isToday) { LocalDate.now().toEpochDay() }
     val selectedDate = remember(selectedEpochDay) { LocalDate.ofEpochDay(selectedEpochDay) }
     val dateStr = remember(selectedDate) {
         selectedDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.US))

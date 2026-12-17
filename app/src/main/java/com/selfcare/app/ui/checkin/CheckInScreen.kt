@@ -231,8 +231,9 @@ fun CheckInScreen(
             }
 
             if (uiState.isShaveReminderDue) {
-                val shaveReason = if (uiState.daysSinceLastShave != null && uiState.daysSinceLastShave!! >= uiState.shaveIntervalDays) {
-                    stringResource(R.string.shave_days_since, uiState.daysSinceLastShave!!, uiState.shaveIntervalDays)
+                val daysSince = uiState.daysSinceLastShave
+                val shaveReason = if (daysSince != null && daysSince >= uiState.shaveIntervalDays) {
+                    stringResource(R.string.shave_days_since, daysSince, uiState.shaveIntervalDays)
                 } else {
                     stringResource(R.string.metric_stubble_heavy)
                 }

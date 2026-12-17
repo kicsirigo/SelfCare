@@ -968,14 +968,32 @@ private fun ProductShelfCard(
     onDelete: () -> Unit
 ) {
     val product = item.entity
-    val localPhotoBitmap = remember(product.photoPath) {
+    val localPhotoBitmapState = androidx.compose.runtime.produceState<Bitmap?>(
+        initialValue = null,
+        key1 = product.photoPath
+    ) {
         val path = product.photoPath
-        if (path.isNullOrBlank()) null
-        else runCatching {
-            val f = File(path)
-            if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.absolutePath) else null
-        }.getOrNull()
+        if (path.isNullOrBlank()) {
+            value = null
+            return@produceState
+        }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val f = File(path)
+                if (!f.exists()) return@runCatching null
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(f.absolutePath, bounds)
+                var sample = 1
+                val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+                while (maxDim / sample > 256) {
+                    sample *= 2
+                }
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                android.graphics.BitmapFactory.decodeFile(f.absolutePath, opts)
+            }.getOrNull()
+        }
     }
+    val localPhotoBitmap = localPhotoBitmapState.value
     Card(
         modifier = Modifier
             .fillMaxWidth()

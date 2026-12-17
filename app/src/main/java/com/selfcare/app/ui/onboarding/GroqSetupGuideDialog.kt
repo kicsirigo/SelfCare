@@ -125,6 +125,7 @@ fun GroqSetupGuideDialog(
                         runCatching {
                             context.startActivity(
                                 Intent(Intent.ACTION_VIEW, Uri.parse(GROQ_KEYS_CONSOLE_URL))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             )
                         }
                     },
