@@ -75,27 +75,27 @@ class ReadmeScreenshotGeneratorTest {
         settleUi()
 
         // 1. Today Hub & Smart Routine Coach
-        captureToFile(File(outDir, "v319_real_01_today_hub.png"))
+        captureToFile(File(outDir, "v320_real_01_today_hub.png"))
 
         // 2. Nutrition, Macros & Animated Water
         composeRule.onNodeWithTag("nav_nutrition").performClick()
         settleUi()
-        captureToFile(File(outDir, "v319_real_02_nutrition_water.png"))
+        captureToFile(File(outDir, "v320_real_02_nutrition_water.png"))
 
         // 3. Face & Hair Check-In
         composeRule.onNodeWithTag("nav_checkin").performClick()
         settleUi()
-        captureToFile(File(outDir, "v319_real_03_face_hair_checkin.png"))
+        captureToFile(File(outDir, "v320_real_03_face_hair_checkin.png"))
 
         // 4. Product Shelf, INCI & Offline Vitamin Reference
         composeRule.onNodeWithTag("nav_shelf").performClick()
         settleUi()
-        captureToFile(File(outDir, "v319_real_04_shelf_inci_vitamins.png"))
+        captureToFile(File(outDir, "v320_real_04_shelf_inci_vitamins.png"))
 
         // 5. Personal Trends
         composeRule.onNodeWithTag("nav_trends").performClick()
         settleUi()
-        captureToFile(File(outDir, "v319_real_05_trends_ai_coach.png"))
+        captureToFile(File(outDir, "v320_real_05_trends_ai_coach.png"))
     }
 
     private fun settleUi() {

@@ -28,7 +28,7 @@
 
 | Today Hub & Routine | Nutrition & Water | Face & Hair Check-In | Product Shelf & INCI | Trends & AI Coach |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/v319_real_01_today_hub.png" alt="Today Hub & Smart Routine Coach - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v319_real_02_nutrition_water.png" alt="Nutrition, Macros & Animated Water - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v319_real_03_face_hair_checkin.png" alt="Dual-ONNX Face & Hair Check-In - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v319_real_04_shelf_inci_vitamins.png" alt="Product Shelf, INCI & Vitamin Calculator - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v319_real_05_trends_ai_coach.png" alt="Personal Trends & AI Coach - AMOLED Neon" width="170" /> |
+| <img src="docs/screenshots/v320_real_01_today_hub.png" alt="Today Hub & Smart Routine Coach - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v320_real_02_nutrition_water.png" alt="Nutrition, Macros & Animated Water - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v320_real_03_face_hair_checkin.png" alt="Dual-ONNX Face & Hair Check-In - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v320_real_04_shelf_inci_vitamins.png" alt="Product Shelf, INCI & Vitamin Calculator - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v320_real_05_trends_ai_coach.png" alt="Personal Trends & AI Coach - AMOLED Neon" width="170" /> |
 
 </div>
 
@@ -48,7 +48,7 @@
   - **OpenFoodFacts (3M+ HU & Global)** — Fast barcode & text search with clickable verified source links (`hu.openfoodfacts.org`).
   - **USDA FoodData Central (400k+ via `DEMO_KEY` + HU→EN bridge)** — Authoritative whole-food & cooked-dish nutrition with verified `fdc.nal.usda.gov` links.
   - **250+ Offline Hungarian & International Presets + Custom Recipe Builder** — Instant 100% offline meal logging and multi-ingredient per-serving recipes.
-  - **On-Demand `Web Search (AI)` (`openai/gpt-oss-20b` → `120b` with `browser_search`)** — Explicit button in Nutrition Search and Meal Confirmation (`Verify on Web (AI)`) for restaurant or newly released items.
+  - **On-Demand `Web Search (AI)` (`openai/gpt-oss-20b` → `120b` with `browser_search`)** — Explicit button in Nutrition Search (opens confirmation immediately) and Meal Confirmation (`Verify on Web (AI)`), with per-source **1-tap `Use values`** macro import, live per-100g gram scaling, and a separate Globe button to inspect the webpage.
 - **In-App CameraX Meal & Label Scanner (`Groq Vision`)** — Snap plated meals (`0.5x / 1x / 1.5x` portion scaling) or back-of-package `Tápérték táblázat` nutrition labels (`qwen/qwen3.8-27b` primary + `meta-models/muse-spark-open` fallback).
 - **Daily Calorie Ring, Macro Bars, Exercise (`MET`) & Weight Trend** — Tracks Calories, Protein, Carbs, Fat, Fiber, Sugar, and **Salt (g)** against customizable targets or the 100% offline **Mifflin-St Jeor** calculator, with day switching (`< Yesterday | Today >`).
 - **Animated Live-Wave Water Glass with Salt Hydration Bonus** — Automatically adds `+150 ml` recommended water per excess gram of salt above the 5g WHO reference, with spring-animated wave physics.
@@ -68,12 +68,13 @@
 - **Bundled 69-Ingredient INCI Database** — Offline `assets/inci_database.json` covering hydrators, AHAs/BHAs/PHAs, retinoids, Vitamin C, soothing agents, peptides, prescription antibiotics (`Erythromycin`, `Clindamycin`), scalp actives (`Ketoconazole`, `Caffeine`, `Minoxidil`), and **7 localized active conflict rules**.
 - **Vitamins, Supplements & Medications + Offline EFSA/NIH Calculator (`VitaminCalculator`)** — Tracks vitamins and OTC/Rx items alongside skincare, cross-referenced automatically against age-based daily reference intakes *(informational only — never replaces a balanced diet or medical advice)*.
 
-### Personal Trends, Floating AI Coach, Expressive Motion & Live Quota Monitor
+### Onboarding, Personal Trends, Floating AI Coach & Design System
+- **First-Launch Swipeable Onboarding & Beginner Groq Guide** — 5-card interactive guide on first launch (replayable anytime from *Settings → App Guide*) plus a beginner-friendly 4-step *How to get a free Groq key?* walkthrough with 1-tap `console.groq.com/keys` launch and 1-tap clipboard **Paste**.
 - **Personal Rolling Trends (`Trends` Tab)** — 7-day and 30-day rolling personal baselines for skin, hair, 30-day body weight, 7-day calorie/protein adherence, and routine consistency *(never medical diagnoses)*.
 - **Context-Aware Floating AI Coach (`AiCoachChatSheet`)** — Accessible from any tab via the floating AI FAB; reads your local routine, shelf, nutrition, and check-in summary on demand, and strictly matches your message language (English or Hungarian).
-- **Live Groq API Quota Monitor & Protected Key Vault (`Settings`)** — Tracks daily `x-ratelimit-*` headers and token usage with estimated remaining photo scans & Web Searches today, plus a locked masked API key field (`gsk_••••••••1234`) with explicit Change & Delete confirmation safeguards.
-- **2026 Material 3 Expressive Motion Pack (120Hz) & AMOLED Neon UI** — Pure `#000000` AMOLED backdrop with `#00FF66` neon green accents (plus Dark & Light modes), morphing navigation pills, GPU `ExpressiveThinkingDots`, unified 24dp vector icons (`AppIcons.kt`, **zero Unicode emojis**), and **494/494** EN/HU bilingual string parity with flicker-free in-app switching.
-- **Portable Local SAF JSON Backup** — 100% local export/import of all **10 Room tables** and app preferences via Android's Storage Access Framework (`kotlinx.serialization.json`).
+- **Live Groq API Quota Monitor & Protected Key Vault (`Settings`)** — Tracks daily `x-ratelimit-*` headers and token usage with estimated remaining photo scans & Web Searches today, plus an AES-256-GCM encrypted key vault (`gsk_••••••••1234`) with Change & Delete confirmation safeguards.
+- **Plus Jakarta Sans Typography, Semantic WCAG Colors & 120Hz Expressive Motion** — Bundled offline **Plus Jakarta Sans** (`Regular/Medium/SemiBold/Bold`, full Hungarian accent support) with `display*` scale and tabular numerals (`tnum`), `LocalSelfCareColors` WCAG >= 4.5:1 Light & AMOLED Neon tokens, directional shared-axis tab transitions, tactile `0.96x` spring press physics (`bounceClick` / `pressScale`), elevated Hero vs borderless `surfaceQuiet` card hierarchy, 48dp touch targets, full system **Reduced Motion** support, unified 24dp vector icons (`AppIcons.kt`, **zero Unicode emojis**), and **538/538** EN/HU bilingual string parity.
+- **Complete Local SAF JSON Backup & Network Hardening** — 100% local export/import of all **10 Room tables** plus nutrition/body goals and custom routine order (while preserving local onboarding state & encrypted key), single shared `OkHttpClient` pool with 2 MB bounded API reads, strict numeric barcode path validation, and `network_security_config.xml` blocking cleartext HTTP on all API levels (26–36).
 
 ---
 
@@ -118,7 +119,7 @@ sha256sum -c SHA256SUMS.txt
 ## Tech Stack & Architecture
 
 - **Language & Build:** Kotlin 2.2.21, JVM 21 toolchain, Gradle Version Catalog (`gradle/libs.versions.toml`), KSP
-- **UI:** Jetpack Compose + Material 3 Expressive (`ExpressiveMotion.kt`, `AppIcons.kt` 24dp vector system, zero Unicode emojis)
+- **UI:** Jetpack Compose + Material 3 Expressive, bundled offline **Plus Jakarta Sans** (`tnum`), `LocalSelfCareColors` WCAG palette, `ExpressiveMotion.kt` (directional tabs, `bounceClick`, Reduced Motion), `AppIcons.kt` 24dp vectors (zero Unicode emojis)
 - **Persistence:** Room 2.8.5 (`SelfCareDatabase` v7, 10 tables), Jetpack DataStore Preferences
 - **Camera & On-Device ML:** 100% In-App CameraX 1.5.3 (`Camera2Interop`), bundled ML Kit (`face-mesh-detection`, `segmentation-selfie`, `text-recognition`, `barcode-scanning`), ONNX Runtime INT8 (`YOLOv8s` + `EfficientNet-B0`)
 - **Min / Target SDK:** API 26 (Android 8.0) / API 36 (Android 16)
@@ -149,8 +150,9 @@ app/src/main/java/com/selfcare/app/
 └── ui/
     ├── components/                          # ExpressiveMotion, MetricGaugeComponents, CelebrationAnimations
     ├── icons/AppIcons.kt                    # Centralized 24dp monochrome vector icons
-    ├── localization/LocaleHelper.kt         # In-app Auto / EN / HU locale helper (494/494 keys)
-    ├── theme/                               # AMOLED Neon, Dark & Light Material 3 themes
+    ├── localization/LocaleHelper.kt         # In-app Auto / EN / HU locale helper (538/538 keys)
+    ├── onboarding/                          # OnboardingDialog (5-card guide) & GroqSetupGuideDialog
+    ├── theme/                               # Plus Jakarta Sans Type.kt, LocalSelfCareColors & AMOLED/Dark/Light themes
     ├── routine/                             # RoutineScreen (Today Hub) & RoutineViewModel
     ├── nutrition/                           # NutritionScreen, NutritionViewModel & InAppFoodCameraDialog
     ├── checkin/                             # CheckInScreen & CheckInViewModel
