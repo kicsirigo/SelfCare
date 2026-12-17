@@ -30,6 +30,15 @@ data class PatchNoteRelease(
 object PatchNotesCatalog {
     val releases: List<PatchNoteRelease> = listOf(
         PatchNoteRelease(
+            version = "v3.19.3",
+            title = "1-Tap Web Search Value Import & Live Gram Scaling Fix",
+            highlights = listOf(
+                "Each Web Search / verified source row in Meal Confirmation now has a dedicated 'Use values' action that pulls exact macros directly from that webpage into the fields, plus a separate Globe icon to open the link in your browser.",
+                "Fixed per-100g macro recalculation after Web Search so adjusting grams afterward scales accurately from the new web values instead of reverting to older data.",
+                "Nutrition Web Search now opens Meal Confirmation immediately with the top match ready to save."
+            )
+        ),
+        PatchNoteRelease(
             version = "v3.19.2",
             title = "Shared OkHttp Pool, Bounded API Reads, Barcode Path Validation & Complete Reduced Motion",
             highlights = listOf(

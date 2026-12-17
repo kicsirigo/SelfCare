@@ -74,6 +74,7 @@ data class PendingMealConfirmation(
     val clarificationQuestion: String = "",
     val isRefining: Boolean = false,
     val isDatabaseGrounded: Boolean = false,
+    val webValuesApplied: Boolean = false,
     val groundedSources: List<GroundedSourceRef> = emptyList()
 )
 
@@ -517,6 +518,9 @@ class NutritionViewModel(
                             statusMessage = if (res.items.isEmpty()) "NOT_FOUND" else null
                         )
                     }
+                    res.items.firstOrNull()?.let { firstItem ->
+                        openRemoteFoodConfirmation(firstItem, source = "WEB_SEARCH")
+                    }
                 }
                 is FoodSearchResult.Error -> {
                     transientFlow.update { it.copy(isBusy = false, statusMessage = res.reason) }
@@ -628,7 +632,7 @@ class NutritionViewModel(
         }
     }
 
-    fun verifyPendingMealOnWeb() {
+    fun verifyPendingMealOnWeb(preferredSourceUrl: String? = null) {
         val current = transientFlow.value.pendingConfirmation ?: return
         if (visionClient == null) return
         viewModelScope.launch {
@@ -653,14 +657,16 @@ class NutritionViewModel(
                 detectedIngredients = current.detectedIngredients,
                 clarificationQuestion = current.clarificationQuestion
             )
-            when (val web = visionClient.searchMealOnWeb(prevInfo, apiKey)) {
+            when (val web = visionClient.searchMealOnWeb(prevInfo, apiKey, preferredSourceUrl)) {
                 is WebSearchMealResult.Success -> {
                     val m = web.meal
+                    val safeGrams = m.estimatedGrams.coerceAtLeast(1f)
+                    val per100Factor = 100f / safeGrams
                     transientFlow.update {
                         it.copy(
                             pendingConfirmation = current.copy(
                                 name = m.name,
-                                grams = m.estimatedGrams,
+                                grams = safeGrams,
                                 caloriesKcal = m.caloriesKcal,
                                 proteinGrams = m.proteinGrams,
                                 carbsGrams = m.carbsGrams,
@@ -668,10 +674,19 @@ class NutritionViewModel(
                                 fiberGrams = m.fiberGrams,
                                 sugarGrams = m.sugarGrams,
                                 saltGrams = m.saltGrams,
+                                isPer100gScalable = true,
+                                per100gKcal = m.caloriesKcal * per100Factor,
+                                per100gProtein = m.proteinGrams * per100Factor,
+                                per100gCarbs = m.carbsGrams * per100Factor,
+                                per100gFat = m.fatGrams * per100Factor,
+                                per100gFiber = m.fiberGrams * per100Factor,
+                                per100gSugar = m.sugarGrams * per100Factor,
+                                per100gSalt = m.saltGrams * per100Factor,
                                 modelUsed = web.modelUsed.ifBlank { current.modelUsed },
                                 detectedIngredients = m.detectedIngredients.ifBlank { current.detectedIngredients },
                                 clarificationQuestion = m.clarificationQuestion,
                                 isDatabaseGrounded = true,
+                                webValuesApplied = true,
                                 groundedSources = (web.sources + current.groundedSources)
                                     .distinctBy { it.url ?: "${it.title}|${it.sourceLabel}" }
                                     .take(6),

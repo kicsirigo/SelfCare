@@ -578,4 +578,8 @@
 
     <string name="ai_coach_no_key_banner_title">Az AI Coach-hoz ingyenes Groq kulcs kell</string>
     <string name="ai_coach_no_key_banner_body">Az app minden más része kulcs nélkül, offline is működik. 1 perc alatt szerezhetsz ingyenes Groq kulcsot a személyes AI Coach-hoz.</string>
+
+    <string name="nutrition_source_apply_btn">Behúzás</string>
+    <string name="nutrition_source_open_link">Oldal megnyitása</string>
+    <string name="nutrition_web_values_applied">Értékek frissítve a webről</string>
 </resources>

@@ -1306,7 +1306,7 @@ private fun MealConfirmationDialog(
     selectedEpochDay: Long,
     onDismiss: () -> Unit,
     onRefineWithAi: (String) -> Unit,
-    onVerifyOnWeb: () -> Unit = {},
+    onVerifyOnWeb: (String?) -> Unit = {},
     onConfirm: (
         name: String,
         grams: Float,
@@ -1515,6 +1515,14 @@ private fun MealConfirmationDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (pending.webValuesApplied) {
+                    Text(
+                        text = stringResource(R.string.nutrition_web_values_applied),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = NeonGreen
+                    )
+                }
                 if (pending.groundedSources.isNotEmpty()) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
@@ -1523,7 +1531,7 @@ private fun MealConfirmationDialog(
                     ) {
                         Column(
                             modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.nutrition_db_sources_label),
@@ -1534,25 +1542,53 @@ private fun MealConfirmationDialog(
                             pending.groundedSources.forEach { src ->
                                 val url = src.url
                                 if (!url.isNullOrBlank()) {
-                                    Text(
-                                        text = "${src.title} (${src.sourceLabel})",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            textDecoration = TextDecoration.Underline
-                                        ),
-                                        color = Color(0xFF38BDF8),
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "${src.title} (${src.sourceLabel})",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clickable(enabled = !pending.isRefining) {
+                                                    onVerifyOnWeb(url)
+                                                }
+                                                .padding(vertical = 4.dp)
+                                        )
+                                        TextButton(
+                                            onClick = { onVerifyOnWeb(url) },
+                                            enabled = !pending.isRefining,
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.nutrition_source_apply_btn),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = NeonGreen,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
                                                 runCatching {
                                                     context.startActivity(
                                                         Intent(Intent.ACTION_VIEW, Uri.parse(url))
                                                     )
                                                 }
                                             }
-                                            .padding(vertical = 2.dp)
-                                    )
+                                        ) {
+                                            Icon(
+                                                imageVector = AppIcons.Globe,
+                                                contentDescription = stringResource(R.string.nutrition_source_open_link),
+                                                tint = Color(0xFF38BDF8),
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
                                 } else {
                                     Text(
                                         text = "• ${src.title} (${src.sourceLabel})",
@@ -1630,7 +1666,7 @@ private fun MealConfirmationDialog(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
                 OutlinedButton(
-                    onClick = onVerifyOnWeb,
+                    onClick = { onVerifyOnWeb(null) },
                     enabled = !pending.isRefining,
                     modifier = Modifier
                         .fillMaxWidth()

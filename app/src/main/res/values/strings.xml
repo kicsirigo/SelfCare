@@ -578,4 +578,8 @@
 
     <string name="ai_coach_no_key_banner_title">Free Groq API key needed for AI Coach</string>
     <string name="ai_coach_no_key_banner_body">The rest of SelfCare works offline without a key. Add a free Groq key in 60 seconds to chat with your personal AI Coach.</string>
+
+    <string name="nutrition_source_apply_btn">Use values</string>
+    <string name="nutrition_source_open_link">Open webpage</string>
+    <string name="nutrition_web_values_applied">Values updated from web</string>
 </resources>

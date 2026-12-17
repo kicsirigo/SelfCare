@@ -104,7 +104,8 @@ interface ProductVisionClient {
     ): MealVisionResult = MealVisionResult.Error("Not supported")
     suspend fun searchMealOnWeb(
         initialMeal: EstimatedMealInfo,
-        apiKey: String
+        apiKey: String,
+        preferredSourceUrl: String? = null
     ): WebSearchMealResult = WebSearchMealResult.Error("Not supported")
     suspend fun lookupFoodBarcodeOnWeb(
         barcode: String,
@@ -464,7 +465,8 @@ class GroqVisionProductClient(
 
     override suspend fun searchMealOnWeb(
         initialMeal: EstimatedMealInfo,
-        apiKey: String
+        apiKey: String,
+        preferredSourceUrl: String?
     ): WebSearchMealResult = withContext(Dispatchers.IO) {
         val cleanKey = apiKey.trim()
         if (cleanKey.isEmpty()) {
@@ -478,9 +480,12 @@ class GroqVisionProductClient(
                 append(")")
             }
         }
+        val sourceDirective = preferredSourceUrl?.trim()?.takeIf { it.startsWith("http") }?.let { url ->
+            "\nPrioritize extracting the exact nutrition facts from this specific webpage if available: $url"
+        }.orEmpty()
         val prompt = """
             Use browser_search to look up verified nutritional values per 100g (calories, protein, carbs, fat, fiber, sugar, salt) for:
-            $querySubject
+            $querySubject$sourceDirective
             Then calculate realistic totals for a ${initialMeal.estimatedGrams.toInt()} g portion.
             Return ONLY a single raw JSON object (no markdown, no explanation) with keys:
             "name" (keep the same language as '${initialMeal.name}'), "estimatedGrams" (number), "caloriesKcal" (int), "proteinGrams" (number), "carbsGrams" (number), "fatGrams" (number), "fiberGrams" (number), "sugarGrams" (number), "saltGrams" (number), "detectedIngredients" (short comma-separated list), "clarificationQuestion" (short question or empty string).
