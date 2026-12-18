@@ -5,7 +5,7 @@
 **Privacy-First Native Android Self-Care Hub: Smart Routine Coach, Nutrition & Hydration, Offline INCI Analyzer & Dual-ONNX On-Device Face/Hair Check-In**  
 *Zero Telemetry • 100% On-Device Computer Vision • 100% In-App CameraX • Material 3 Expressive (120Hz)*
 
-[![Version](https://img.shields.io/badge/Release-v3.20.1-00FF66?style=for-the-badge&logo=github&logoColor=black)](https://github.com/kicsirigo/SelfCare/releases/tag/v3.20.1)
+[![Version](https://img.shields.io/badge/Release-v3.21.0-00FF66?style=for-the-badge&logo=github&logoColor=black)](https://github.com/kicsirigo/SelfCare/releases/tag/v3.21.0)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%E2%80%9336)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
@@ -28,7 +28,7 @@
 
 | Today Hub & Routine | Nutrition & Water | Face & Hair Check-In | Product Shelf & INCI | Trends & AI Coach |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/v320_real_01_today_hub.png" alt="Today Hub & Smart Routine Coach - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v320_real_02_nutrition_water.png" alt="Nutrition, Macros & Animated Water - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v320_real_03_face_hair_checkin.png" alt="Dual-ONNX Face & Hair Check-In - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v320_real_04_shelf_inci_vitamins.png" alt="Product Shelf, INCI & Vitamin Calculator - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v320_real_05_trends_ai_coach.png" alt="Personal Trends & AI Coach - AMOLED Neon" width="170" /> |
+| <img src="docs/screenshots/v321_real_01_today_hub.png" alt="Today Hub & Smart Routine Coach - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v321_real_02_nutrition_water.png" alt="Nutrition, Macros & Animated Water - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v321_real_03_face_hair_checkin.png" alt="Dual-ONNX Face & Hair Check-In - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v321_real_04_shelf_inci_vitamins.png" alt="Product Shelf, INCI & Vitamin Calculator - AMOLED Neon" width="170" /> | <img src="docs/screenshots/v321_real_05_trends_ai_coach.png" alt="Personal Trends & AI Coach - AMOLED Neon" width="170" /> |
 
 </div>
 
@@ -39,7 +39,7 @@
 ### Today Hub & Smart Routine Coach (`Routine` Tab)
 - **Unified Hero Card & Live Progress Ring** — Centered `HeroScoreRing` updates live in real time whenever any product is checked or unchecked, paired with 3-period status chips (`Morning`, `Evening`, `Hair`), exact `HH:mm` completion timestamps, and an animated streak pill.
 - **Today Pulse Mini-Bar** — Glanceable daily calories, 1-tap `+250 ml` hydration button, and shave countdown right from the home tab.
-- **Smart Skincare Step Ordering + Custom `↑` / `↓` Reorder** — Automatically orders skincare/vitamin steps (Cleanser → Treatment → Moisturizer → SPF) and lets you customize the exact persistent order with 120Hz spring gliding (`animateItem`).
+- **Smart Skincare Step Ordering + Clean `Edit` Mode** — Automatically orders skincare/vitamin steps (Cleanser → Treatment → Moisturizer → SPF) with calm numbered step badges during daily check-offs; tap `Edit` to reveal `↑` / `↓` reorder arrows (120Hz spring `animateItem`) and inline product rename pencils.
 - **1-Tap Product Nickname / Rename & Live INCI Conflict Guard** — Quickly rename any product inline (pencil icon), check off clear `Done` / `To do` states, and see active ingredient conflicts before applying.
 - **Custom Daily Habits (`+ Add`) & Local Reminders** — Track Teeth, Shower, Lip Balm, and custom habits with automatic midnight rollover and optional `AlarmManager` notifications.
 
@@ -71,9 +71,9 @@
 ### Onboarding, Personal Trends, Floating AI Coach & Design System
 - **First-Launch Swipeable Onboarding & Beginner Groq Guide** — 5-card interactive guide on first launch (replayable anytime from *Settings → App Guide*) plus a beginner-friendly 4-step *How to get a free Groq key?* walkthrough with 1-tap `console.groq.com/keys` launch and 1-tap clipboard **Paste**.
 - **Personal Rolling Trends (`Trends` Tab)** — 7-day and 30-day rolling personal baselines for skin, hair, 30-day body weight, 7-day calorie/protein adherence, and routine consistency *(never medical diagnoses)*.
-- **Context-Aware Floating AI Coach (`AiCoachChatSheet`)** — Accessible from any tab via the floating AI FAB; reads your local routine, shelf, nutrition, and check-in summary on demand, and strictly matches your message language (English or Hungarian).
+- **Context-Aware Top-Bar AI Coach (`AiCoachChatSheet`)** — Accessible from any tab via the top-bar AI button next to Settings (never overlapping lists); reads your local routine, shelf, nutrition, and check-in summary on demand, and strictly matches your message language (English or Hungarian).
 - **Live Groq API Quota Monitor & Protected Key Vault (`Settings`)** — Tracks daily `x-ratelimit-*` headers and token usage with estimated remaining photo scans & Web Searches today, plus an AES-256-GCM encrypted key vault (`gsk_••••••••1234`) with Change & Delete confirmation safeguards.
-- **Plus Jakarta Sans Typography, Semantic WCAG Colors & 120Hz Expressive Motion** — Bundled offline **Plus Jakarta Sans** (`Regular/Medium/SemiBold/Bold`, full Hungarian accent support) with `display*` scale and tabular numerals (`tnum`), `LocalSelfCareColors` WCAG >= 4.5:1 Light & AMOLED Neon tokens, directional shared-axis tab transitions, tactile `0.96x` spring press physics (`bounceClick` / `pressScale`), elevated Hero vs borderless `surfaceQuiet` card hierarchy, 48dp touch targets, full system **Reduced Motion** support, unified 24dp vector icons (`AppIcons.kt`, **zero Unicode emojis**), and **538/538** EN/HU bilingual string parity.
+- **Plus Jakarta Sans Typography, Calm UX Hierarchy & 120Hz Expressive Motion** — Bundled offline **Plus Jakarta Sans** (`Regular/Medium/SemiBold/Bold`, full Hungarian accent support) with `display*` scale and tabular numerals (`tnum`), `LocalSelfCareColors` WCAG >= 4.5:1 Light & AMOLED Neon tokens, focused bottom sheets (`+ Log Meal`, `+ Add / Scan`), directional shared-axis tab transitions, tactile `0.96x` spring press physics (`bounceClick` / `pressScale`), elevated Hero vs borderless `surfaceQuiet` card hierarchy, 48dp touch targets, full system **Reduced Motion** support, unified 24dp vector icons (`AppIcons.kt`, **zero Unicode emojis**), and **544/544** EN/HU bilingual string parity.
 - **Complete Local SAF JSON Backup & Network Hardening** — 100% local export/import of all **10 Room tables** plus nutrition/body goals and custom routine order (while preserving local onboarding state & encrypted key), single shared `OkHttpClient` pool with 2 MB bounded API reads, strict numeric barcode path validation, and `network_security_config.xml` blocking cleartext HTTP on all API levels (26–36).
 
 ---
@@ -103,7 +103,7 @@ Nothing is sent unless you explicitly trigger a feature:
 
 ## Download & Verification
 
-Pre-built APKs are available on the [**Releases**](https://github.com/kicsirigo/SelfCare/releases/tag/v3.20.1) page *(APK size includes the bundled offline ML Kit models + ONNX Runtime with INT8 YOLOv8s & EfficientNet-B0 models for 100% offline face, blemish, skin, hair, OCR, and barcode analysis)*:
+Pre-built APKs are available on the [**Releases**](https://github.com/kicsirigo/SelfCare/releases/tag/v3.21.0) page *(APK size includes the bundled offline ML Kit models + ONNX Runtime with INT8 YOLOv8s & EfficientNet-B0 models for 100% offline face, blemish, skin, hair, OCR, and barcode analysis)*:
 
 - **`SelfCare-release.apk`** (~228 MB) — Recommended. Signed, R8-minified, and resource-shrunk release build, verified with fail-closed SHA-256 in the in-app Download Manager.
 - **`SelfCare-debug.apk`** (~241 MB) — Unminified debug build for testing and inspection.

@@ -100,7 +100,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun NutritionScreen(
     viewModel: NutritionViewModel,
@@ -267,6 +267,296 @@ fun NutritionScreen(
         )
     }
 
+    var showLogMealSheet by remember { mutableStateOf(false) }
+
+    if (showLogMealSheet) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { showLogMealSheet = false },
+            modifier = Modifier.testTag("nutrition_log_meal_sheet")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.nutrition_log_meal_cta),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                // Quick Capture Grid (Photo AI, Label, Barcode, Manual)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            showLogMealSheet = false
+                            launchCamera("MEAL")
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("nutrition_meal_photo_btn")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Camera,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.nutrition_meal_photo_ai),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showLogMealSheet = false
+                            launchCamera("LABEL")
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("nutrition_label_scan_btn")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Scan,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.nutrition_label_scan_btn),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            showLogMealSheet = false
+                            launchCamera("BARCODE")
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("nutrition_barcode_btn")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Barcode,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.nutrition_barcode_btn),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showLogMealSheet = false
+                            showManualMealDialog = true
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("nutrition_manual_add_btn")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.nutrition_add_manual),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                // Meal slot selector
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        NutritionLogEntity.MEAL_BREAKFAST to R.string.nutrition_meal_breakfast,
+                        NutritionLogEntity.MEAL_LUNCH to R.string.nutrition_meal_lunch,
+                        NutritionLogEntity.MEAL_DINNER to R.string.nutrition_meal_dinner,
+                        NutritionLogEntity.MEAL_SNACK to R.string.nutrition_meal_snack
+                    ).forEach { (type, labelRes) ->
+                        FilterChip(
+                            selected = state.selectedMealType == type,
+                            onClick = { viewModel.selectMealType(type) },
+                            label = { Text(text = stringResource(labelRes)) }
+                        )
+                    }
+                }
+
+                // Food search + AI Estimate + DB Lookup + Web Search
+                OutlinedTextField(
+                    value = state.searchQuery,
+                    onValueChange = viewModel::onSearchQueryChange,
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.nutrition_search_hint)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = AppIcons.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            showLogMealSheet = false
+                            viewModel.estimateMealByText()
+                        },
+                        enabled = state.searchQuery.isNotBlank() && !state.isBusy,
+                        modifier = Modifier
+                            .weight(1.2f)
+                            .testTag("nutrition_ai_text_estimate_btn")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Sparkle,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.nutrition_ai_estimate_btn),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = viewModel::searchOpenFoodFacts,
+                        enabled = state.searchQuery.isNotBlank() && !state.isBusy,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.shelf_lookup),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = {
+                        showLogMealSheet = false
+                        viewModel.searchFoodOnWebManual()
+                    },
+                    enabled = state.searchQuery.isNotBlank() && !state.isBusy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("nutrition_web_search_btn")
+                ) {
+                    Icon(
+                        imageVector = AppIcons.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.action_web_search_ai),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (state.remoteMatches.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.nutrition_remote_results),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SelfCareThemeTokens.colors.hydration
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(state.remoteMatches) { remote ->
+                            AssistChip(
+                                onClick = {
+                                    showLogMealSheet = false
+                                    viewModel.openRemoteFoodConfirmation(remote, source = "OFF_SEARCH")
+                                },
+                                label = {
+                                    Text(
+                                        text = "${remote.name} (${remote.per100gKcal.roundToInt()} kcal)",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+
+                if (state.recentUniqueMeals.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.nutrition_recent_meals),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NeonGreen
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(state.recentUniqueMeals, key = { "recent_${it.id}" }) { recent ->
+                            AssistChip(
+                                onClick = {
+                                    showLogMealSheet = false
+                                    viewModel.openRecentMealConfirmation(recent)
+                                },
+                                label = {
+                                    Text(
+                                        text = "${recent.name} (${recent.caloriesKcal} kcal)",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.nutrition_quick_presets),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.presetMatches.take(14), key = { it.id }) { preset ->
+                        val label = if (isHungarian) preset.nameHu else preset.nameEn
+                        AssistChip(
+                            onClick = {
+                                showLogMealSheet = false
+                                viewModel.openPresetConfirmation(preset, isHungarian)
+                            },
+                            label = {
+                                Text(
+                                    text = "$label · ${preset.per100gProtein.roundToInt()}g P",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
@@ -309,7 +599,7 @@ fun NutritionScreen(
                 )
             }
 
-            // 3. Quick Capture Bar (Meal Photo AI + Nutrition Label + Barcode + Manual)
+            // 3. Calm Primary Capture Row (+ Log Meal sheet + 1-tap Camera shortcut)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -317,70 +607,10 @@ fun NutritionScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
-                            onClick = { launchCamera("MEAL") },
+                            onClick = { showLogMealSheet = true },
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag("nutrition_meal_photo_btn")
-                        ) {
-                            Icon(
-                                imageVector = AppIcons.Camera,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.nutrition_meal_photo_ai),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = { launchCamera("LABEL") },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("nutrition_label_scan_btn")
-                        ) {
-                            Icon(
-                                imageVector = AppIcons.Scan,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.nutrition_label_scan_btn),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { launchCamera("BARCODE") },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("nutrition_barcode_btn")
-                        ) {
-                            Icon(
-                                imageVector = AppIcons.Barcode,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.nutrition_barcode_btn),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = { showManualMealDialog = true },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("nutrition_manual_add_btn")
+                                .testTag("nutrition_open_log_sheet_btn")
                         ) {
                             Icon(
                                 imageVector = AppIcons.Add,
@@ -389,9 +619,19 @@ fun NutritionScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = stringResource(R.string.nutrition_add_manual),
+                                text = stringResource(R.string.nutrition_log_meal_cta),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { launchCamera("MEAL") },
+                            modifier = Modifier.testTag("nutrition_quick_photo_btn")
+                        ) {
+                            Icon(
+                                imageVector = AppIcons.Camera,
+                                contentDescription = stringResource(R.string.nutrition_meal_photo_ai),
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -445,184 +685,6 @@ fun NutritionScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. Meal Type Filter + Offline Food Presets & OpenFoodFacts Search
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            listOf(
-                                NutritionLogEntity.MEAL_BREAKFAST to R.string.nutrition_meal_breakfast,
-                                NutritionLogEntity.MEAL_LUNCH to R.string.nutrition_meal_lunch,
-                                NutritionLogEntity.MEAL_DINNER to R.string.nutrition_meal_dinner,
-                                NutritionLogEntity.MEAL_SNACK to R.string.nutrition_meal_snack
-                            ).forEach { (type, labelRes) ->
-                                FilterChip(
-                                    selected = state.selectedMealType == type,
-                                    onClick = { viewModel.selectMealType(type) },
-                                    label = { Text(text = stringResource(labelRes)) }
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedTextField(
-                                value = state.searchQuery,
-                                onValueChange = viewModel::onSearchQueryChange,
-                                singleLine = true,
-                                placeholder = { Text(stringResource(R.string.nutrition_search_hint)) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = AppIcons.Search,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = viewModel::estimateMealByText,
-                                enabled = state.searchQuery.isNotBlank() && !state.isBusy,
-                                modifier = Modifier
-                                    .weight(1.2f)
-                                    .testTag("nutrition_ai_text_estimate_btn")
-                            ) {
-                                Icon(
-                                    imageVector = AppIcons.Sparkle,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = stringResource(R.string.nutrition_ai_estimate_btn),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = viewModel::searchOpenFoodFacts,
-                                enabled = state.searchQuery.isNotBlank() && !state.isBusy,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.shelf_lookup),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = viewModel::searchFoodOnWebManual,
-                            enabled = state.searchQuery.isNotBlank() && !state.isBusy,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("nutrition_web_search_btn")
-                        ) {
-                            Icon(
-                                imageVector = AppIcons.Search,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.action_web_search_ai),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        Text(
-                            text = stringResource(R.string.privacy_no_ai_training_note),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        if (state.recentUniqueMeals.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.nutrition_recent_meals),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = NeonGreen
-                            )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(state.recentUniqueMeals, key = { "recent_${it.id}" }) { recent ->
-                                    AssistChip(
-                                        onClick = { viewModel.openRecentMealConfirmation(recent) },
-                                        label = {
-                                            Text(
-                                                text = "${recent.name} (${recent.caloriesKcal} kcal)",
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        if (state.remoteMatches.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.nutrition_remote_results),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = SelfCareThemeTokens.colors.hydration
-                            )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(state.remoteMatches) { remote ->
-                                    AssistChip(
-                                        onClick = { viewModel.openRemoteFoodConfirmation(remote, source = "OFF_SEARCH") },
-                                        label = {
-                                            Text(
-                                                text = "${remote.name} (${remote.per100gKcal.roundToInt()} kcal)",
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        Text(
-                            text = stringResource(R.string.nutrition_quick_presets),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(state.presetMatches.take(14), key = { it.id }) { preset ->
-                                val label = if (isHungarian) preset.nameHu else preset.nameEn
-                                AssistChip(
-                                    onClick = { viewModel.openPresetConfirmation(preset, isHungarian) },
-                                    label = {
-                                        Text(
-                                            text = "$label · ${preset.per100gProtein.roundToInt()}g P",
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                )
                             }
                         }
                     }

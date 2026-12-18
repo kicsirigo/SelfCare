@@ -150,6 +150,7 @@ fun ShelfScreen(
     )
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ShelfScreenContent(
     state: ShelfUiState,
@@ -511,89 +512,156 @@ fun ShelfScreenContent(
                 Text(text = stringResource(R.string.shelf_lookup))
             }
         }
-        OutlinedButton(
-            onClick = onWebSearchClick,
-            enabled = state.searchQuery.isNotBlank() && !state.isLookingUp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("shelf_web_search_btn")
-        ) {
-            Icon(
-                imageVector = AppIcons.Search,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.size(6.dp))
-            Text(text = stringResource(R.string.action_web_search_ai))
+        var showAddScanSheet by remember { mutableStateOf(false) }
+
+        if (showAddScanSheet) {
+            androidx.compose.material3.ModalBottomSheet(
+                onDismissRequest = { showAddScanSheet = false },
+                modifier = Modifier.testTag("shelf_add_scan_sheet")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.shelf_add_scan_sheet_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Button(
+                        onClick = {
+                            showAddScanSheet = false
+                            onSmartScanClick()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("shelf_smart_scan_btn")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Camera,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(text = stringResource(R.string.shelf_smart_scan))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showAddScanSheet = false
+                            onScanOcrClick()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("shelf_scan_ocr_btn")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Scan,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(text = stringResource(R.string.shelf_scan_label))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showAddScanSheet = false
+                            onWebSearchClick()
+                        },
+                        enabled = state.searchQuery.isNotBlank() && !state.isLookingUp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("shelf_web_search_btn")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(text = stringResource(R.string.action_web_search_ai))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showAddScanSheet = false
+                            onAddProductClick()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("shelf_add_product_btn")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(text = stringResource(R.string.shelf_add_manual))
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (state.isGeminiVisionConfigured) AppIcons.Sparkle else AppIcons.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (state.isGeminiVisionConfigured) {
+                                    R.string.shelf_vision_ai_active_badge
+                                } else {
+                                    R.string.shelf_smart_scan_privacy
+                                }
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
 
-        // Sleek 1-row primary action bar: Smart Scan (Live Barcode + Groq Vision) + INCI OCR + Manual Add
+        // Calm 1-row primary action bar: + Add / Scan (opens sheet) + 1-tap camera shortcut
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
-                onClick = onSmartScanClick,
+                onClick = { showAddScanSheet = true },
                 modifier = Modifier
-                    .weight(1.5f)
-                    .testTag("shelf_smart_scan_btn")
+                    .weight(1f)
+                    .testTag("shelf_open_add_sheet_btn")
             ) {
                 Icon(
-                    imageVector = AppIcons.Camera,
+                    imageVector = AppIcons.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.size(6.dp))
                 Text(
-                    text = stringResource(R.string.shelf_smart_scan),
+                    text = stringResource(R.string.shelf_add_or_scan_btn),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             OutlinedButton(
-                onClick = onScanOcrClick,
-                modifier = Modifier.testTag("shelf_scan_ocr_btn")
+                onClick = onSmartScanClick,
+                modifier = Modifier.testTag("shelf_quick_scan_btn")
             ) {
                 Icon(
-                    imageVector = AppIcons.Scan,
-                    contentDescription = stringResource(R.string.shelf_scan_label),
+                    imageVector = AppIcons.Camera,
+                    contentDescription = stringResource(R.string.shelf_smart_scan),
                     modifier = Modifier.size(18.dp)
                 )
             }
-            OutlinedButton(
-                onClick = onAddProductClick,
-                modifier = Modifier.testTag("shelf_add_product_btn")
-            ) {
-                Icon(
-                    imageVector = AppIcons.Add,
-                    contentDescription = stringResource(R.string.shelf_add_manual),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = if (state.isGeminiVisionConfigured) AppIcons.Sparkle else AppIcons.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(14.dp)
-            )
-            Text(
-                text = stringResource(
-                    if (state.isGeminiVisionConfigured) {
-                        R.string.shelf_vision_ai_active_badge
-                    } else {
-                        R.string.shelf_smart_scan_privacy
-                    }
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
 
         AnimatedVisibility(

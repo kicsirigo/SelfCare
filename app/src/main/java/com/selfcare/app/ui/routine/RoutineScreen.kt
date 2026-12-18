@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -124,6 +125,7 @@ fun RoutineScreenContent(
     var renameText by remember { mutableStateOf("") }
     var showAddHabitDialog by remember { mutableStateOf(false) }
     var newHabitLabel by remember { mutableStateOf("") }
+    var isEditMode by remember { mutableStateOf(false) }
 
     renamingProduct?.let { target ->
         AlertDialog(
@@ -572,17 +574,40 @@ fun RoutineScreenContent(
 
         // 5. Ordered Skincare & Vitamin Steps Header
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(R.string.routine_default_products),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = stringResource(R.string.routine_override_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.routine_default_products),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = stringResource(R.string.routine_override_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (state.defaultProducts.isNotEmpty()) {
+                    TextButton(
+                        onClick = { isEditMode = !isEditMode },
+                        modifier = Modifier.testTag("routine_edit_mode_btn")
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (isEditMode) R.string.routine_edit_done else R.string.routine_edit_order
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isEditMode) NeonGreen else MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
 
@@ -621,6 +646,7 @@ fun RoutineScreenContent(
                     product = product,
                     isIncluded = isIncluded,
                     isDoneToday = isDoneStep,
+                    isEditMode = isEditMode,
                     canMoveUp = index > 0,
                     canMoveDown = index < state.defaultProducts.lastIndex,
                     onToggle = { onToggleProduct(product.id) },
@@ -763,6 +789,7 @@ private fun RoutineProductRow(
     product: ProductEntity,
     isIncluded: Boolean,
     isDoneToday: Boolean,
+    isEditMode: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onToggle: () -> Unit,
@@ -827,37 +854,54 @@ private fun RoutineProductRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(0.dp)
-            ) {
-                IconButton(
-                    onClick = onMoveUp,
-                    enabled = canMoveUp,
-                    modifier = Modifier.size(32.dp)
+            if (isEditMode) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
-                    Icon(
-                        imageVector = AppIcons.ArrowUp,
-                        contentDescription = stringResource(R.string.routine_move_up),
-                        modifier = Modifier.size(16.dp)
+                    IconButton(
+                        onClick = onMoveUp,
+                        enabled = canMoveUp,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.ArrowUp,
+                            contentDescription = stringResource(R.string.routine_move_up),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Text(
+                        text = "$stepNumber",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isDoneToday) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    IconButton(
+                        onClick = onMoveDown,
+                        enabled = canMoveDown,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.ArrowDown,
+                            contentDescription = stringResource(R.string.routine_move_down),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
-                Text(
-                    text = "$stepNumber",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDoneToday) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                IconButton(
-                    onClick = onMoveDown,
-                    enabled = canMoveDown,
-                    modifier = Modifier.size(32.dp)
+            } else {
+                Surface(
+                    shape = CircleShape,
+                    color = if (isDoneToday) NeonGreen.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.size(28.dp)
                 ) {
-                    Icon(
-                        imageVector = AppIcons.ArrowDown,
-                        contentDescription = stringResource(R.string.routine_move_down),
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "$stepNumber",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isDoneToday) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
             Column(
@@ -892,16 +936,18 @@ private fun RoutineProductRow(
                     color = if (isDoneToday) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(
-                onClick = onRenameClick,
-                modifier = Modifier.testTag("routine_rename_btn_${product.id}")
-            ) {
-                Icon(
-                    imageVector = AppIcons.Edit,
-                    contentDescription = stringResource(R.string.routine_rename_title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
+            if (isEditMode) {
+                IconButton(
+                    onClick = onRenameClick,
+                    modifier = Modifier.testTag("routine_rename_btn_${product.id}")
+                ) {
+                    Icon(
+                        imageVector = AppIcons.Edit,
+                        contentDescription = stringResource(R.string.routine_rename_title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
             Checkbox(
                 checked = isIncluded,

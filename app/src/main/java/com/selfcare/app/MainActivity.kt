@@ -390,35 +390,6 @@ private fun SelfCareScaffold(
         modifier = Modifier
             .fillMaxSize()
             .testTag("app_root"),
-        floatingActionButtonPosition = FabPosition.End,
-        floatingActionButton = {
-            val showFab = currentDestination != AppDestination.SETTINGS &&
-                currentDestination != AppDestination.CHECKIN &&
-                !showAiCoachSheet
-            AnimatedVisibility(
-                visible = showFab,
-                enter = fadeIn(tween(180)) + scaleIn(ExpressiveMotion.bouncySpring()),
-                exit = fadeOut(tween(150)) + scaleOut(tween(150))
-            ) {
-                BreathingNeonHalo(color = MaterialTheme.colorScheme.primary) {
-                    FloatingActionButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showAiCoachSheet = true
-                        },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.testTag("ai_coach_fab")
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Sparkle,
-                            contentDescription = stringResource(R.string.ai_coach_fab_desc),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
-        },
         topBar = {
             Surface(
                 color = MaterialTheme.colorScheme.background,
@@ -461,45 +432,77 @@ private fun SelfCareScaffold(
                             )
                         }
 
-                        Surface(
-                            onClick = {
-                                if (currentDestination == AppDestination.SETTINGS) {
-                                    currentDestination = previousDestination
-                                } else {
-                                    previousDestination = currentDestination
-                                    currentDestination = AppDestination.SETTINGS
-                                }
-                            },
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            color = if (currentDestination == AppDestination.SETTINGS) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (currentDestination == AppDestination.SETTINGS) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                                } else {
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-                                }
-                            ),
-                            modifier = Modifier.testTag(AppDestination.SETTINGS.testTag)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Box(
-                                modifier = Modifier.padding(9.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = AppIcons.Settings,
-                                    contentDescription = stringResource(R.string.nav_settings),
-                                    tint = if (currentDestination == AppDestination.SETTINGS) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
+                            if (currentDestination != AppDestination.SETTINGS) {
+                                Surface(
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        showAiCoachSheet = true
                                     },
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                    ),
+                                    modifier = Modifier.testTag("ai_coach_fab")
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(9.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = AppIcons.Sparkle,
+                                            contentDescription = stringResource(R.string.ai_coach_fab_desc),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Surface(
+                                onClick = {
+                                    if (currentDestination == AppDestination.SETTINGS) {
+                                        currentDestination = previousDestination
+                                    } else {
+                                        previousDestination = currentDestination
+                                        currentDestination = AppDestination.SETTINGS
+                                    }
+                                },
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                color = if (currentDestination == AppDestination.SETTINGS) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                },
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (currentDestination == AppDestination.SETTINGS) {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                                    } else {
+                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                                    }
+                                ),
+                                modifier = Modifier.testTag(AppDestination.SETTINGS.testTag)
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(9.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = AppIcons.Settings,
+                                        contentDescription = stringResource(R.string.nav_settings),
+                                        tint = if (currentDestination == AppDestination.SETTINGS) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     }

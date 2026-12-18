@@ -363,7 +363,7 @@
     <string name="shelf_scan_source_google_lens">Google Lens</string>
     <string name="shelf_vision_ai_active_badge">Live Barcode + Groq Vision active (Qwen 3.8 27B) + Offline INCI OCR</string>
     <string name="nav_nutrition">Nutrition</string>
-    <string name="nutrition_daily_overview">Daily Calories &amp; Macros</string>
+    <string name="nutrition_daily_overview">Calories &amp; Macros</string>
     <string name="nutrition_goals_btn">Goals</string>
     <string name="nutrition_goals_title">Daily Nutrition &amp; Water Goals</string>
     <string name="nutrition_goals_manual">Manual</string>
@@ -582,4 +582,11 @@
     <string name="nutrition_source_apply_btn">Use values</string>
     <string name="nutrition_source_open_link">Open webpage</string>
     <string name="nutrition_web_values_applied">Values updated from web</string>
+
+    <string name="routine_edit_order">Edit</string>
+    <string name="routine_edit_done">Done</string>
+    <string name="checkin_ai_engines_compact">On-device AI · 5 engines</string>
+    <string name="shelf_add_scan_sheet_title">Add or scan product</string>
+    <string name="shelf_add_or_scan_btn">Add / Scan</string>
+    <string name="nutrition_log_meal_cta">Log Meal</string>
 </resources>

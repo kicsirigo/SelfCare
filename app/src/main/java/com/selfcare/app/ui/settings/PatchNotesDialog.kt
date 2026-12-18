@@ -30,6 +30,15 @@ data class PatchNoteRelease(
 object PatchNotesCatalog {
     val releases: List<PatchNoteRelease> = listOf(
         PatchNoteRelease(
+            version = "v3.21.0",
+            title = "Calm UX Declutter: Focused Bottom Sheets, Edit Mode & Top-Bar AI Coach",
+            highlights = listOf(
+                "Decluttered Nutrition by collapsing the 4 capture buttons and inline search/presets into a single '+ Log Meal' + quick camera row opening a focused bottom sheet, and shortened the daily header so it never truncates.",
+                "Added an 'Edit / Done' toggle on Routine products to hide per-row reorder arrows and rename pencils during normal daily check-offs, replacing them with clean numbered step badges.",
+                "Collapsed Shelf's secondary scan/add controls into a '+ Add / Scan' bottom sheet, simplified Check-In's 5 AI engine chips into a single tappable status row, and moved the AI Coach trigger into the top bar so it never overlaps list items."
+            )
+        ),
+        PatchNoteRelease(
             version = "v3.20.1",
             title = "External Browser Link Fix, Async Shelf Thumbnails & Global Bug Sweep",
             highlights = listOf(

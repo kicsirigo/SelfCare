@@ -1004,84 +1004,45 @@ private fun CheckInResultSummaryCard(
 
             Surface(
                 onClick = { showAiDetailsDialog = true },
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, NeonGreen.copy(alpha = 0.35f)),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("checkin_ai_engines_card")
             ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(NeonGreen)
+                        )
                         Text(
-                            text = stringResource(R.string.checkin_ai_engines_title),
+                            text = stringResource(R.string.checkin_ai_engines_compact),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = NeonGreen
-                        )
-                        if (durationMs > 0L) {
-                            Text(
-                                text = "${durationMs} ms",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        AiEngineChip(
-                            label = stringResource(
-                                if (isOnnxBlemish) {
-                                    R.string.checkin_ai_chip_onnx_blemish
-                                } else {
-                                    R.string.checkin_ai_chip_cielab_blemish
-                                }
-                            ),
-                            dotColor = if (isOnnxBlemish) NeonGreen else NeonWarning,
-                            highlighted = isOnnxBlemish
-                        )
-                        AiEngineChip(
-                            label = stringResource(
-                                if (faceMeshUsed) {
-                                    R.string.checkin_ai_chip_mlkit_face
-                                } else {
-                                    R.string.checkin_ai_chip_roi_face
-                                }
-                            ),
-                            dotColor = if (faceMeshUsed) NeonGreen else NeonWarning,
-                            highlighted = false
-                        )
-                        AiEngineChip(
-                            label = stringResource(
-                                if (isOnnxSkinSignals) {
-                                    R.string.checkin_ai_chip_onnx_skin
-                                } else {
-                                    R.string.checkin_ai_chip_cielab_skin
-                                }
-                            ),
-                            dotColor = if (isOnnxSkinSignals) NeonGreen else Color(0xFFA3E635),
-                            highlighted = isOnnxSkinSignals
-                        )
-                        AiEngineChip(
-                            label = stringResource(R.string.checkin_ai_chip_sobel_stubble),
-                            dotColor = Color(0xFFA3E635),
-                            highlighted = false
-                        )
-                        AiEngineChip(
-                            label = stringResource(R.string.checkin_ai_chip_mlkit_hair),
-                            dotColor = if (hairSegUsed) Color(0xFFA3E635) else NeonWarning,
-                            highlighted = false
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Text(
+                        text = if (durationMs > 0L) "${durationMs} ms · ›" else "›",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NeonGreen,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
 

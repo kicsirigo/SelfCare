@@ -363,7 +363,7 @@
     <string name="shelf_scan_source_google_lens">Google Lens</string>
     <string name="shelf_vision_ai_active_badge">Élő vonalkód + Groq Vision aktív (Qwen 3.8 27B) + Offline INCI OCR</string>
     <string name="nav_nutrition">Kalória</string>
-    <string name="nutrition_daily_overview">Napi kalória és makrók</string>
+    <string name="nutrition_daily_overview">Kalória és makrók</string>
     <string name="nutrition_goals_btn">Célok</string>
     <string name="nutrition_goals_title">Napi kalória, makró és vízcélok</string>
     <string name="nutrition_goals_manual">Kézi</string>
@@ -582,4 +582,11 @@
     <string name="nutrition_source_apply_btn">Behúzás</string>
     <string name="nutrition_source_open_link">Oldal megnyitása</string>
     <string name="nutrition_web_values_applied">Értékek frissítve a webről</string>
+
+    <string name="routine_edit_order">Szerkesztés</string>
+    <string name="routine_edit_done">Kész</string>
+    <string name="checkin_ai_engines_compact">Helyi AI · 5 motor</string>
+    <string name="shelf_add_scan_sheet_title">Termék hozzáadása vagy szkennelés</string>
+    <string name="shelf_add_or_scan_btn">Hozzáadás / Szkennelés</string>
+    <string name="nutrition_log_meal_cta">Étkezés naplózása</string>
 </resources>
