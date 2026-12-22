@@ -1,7 +1,55 @@
 package com.selfcare.app.domain.cv
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.max
 import kotlin.math.min
+
+enum class FaceBlemishZone { FOREHEAD, LEFT_CHEEK, RIGHT_CHEEK, CHIN }
+
+data class BlemishSpot(
+    val centerXNorm: Float,
+    val centerYNorm: Float,
+    val confidence: Float
+)
+
+@Serializable
+data class BlemishZoneCounts(
+    val forehead: Int = 0,
+    val leftCheek: Int = 0,
+    val rightCheek: Int = 0,
+    val chin: Int = 0
+) {
+    val total: Int get() = forehead + leftCheek + rightCheek + chin
+
+    fun toJson(): String =
+        """{"FOREHEAD":$forehead,"LEFT_CHEEK":$leftCheek,"RIGHT_CHEEK":$rightCheek,"CHIN":$chin}"""
+
+    companion object {
+        fun fromJson(raw: String?): BlemishZoneCounts {
+            if (raw.isNullOrBlank()) return BlemishZoneCounts()
+            return runCatching {
+                val obj = Json.parseToJsonElement(raw).jsonObject
+                BlemishZoneCounts(
+                    forehead = (obj["FOREHEAD"] ?: obj["forehead"])?.jsonPrimitive?.intOrNull?.coerceAtLeast(0) ?: 0,
+                    leftCheek = (obj["LEFT_CHEEK"] ?: obj["leftCheek"])?.jsonPrimitive?.intOrNull?.coerceAtLeast(0) ?: 0,
+                    rightCheek = (obj["RIGHT_CHEEK"] ?: obj["rightCheek"])?.jsonPrimitive?.intOrNull?.coerceAtLeast(0) ?: 0,
+                    chin = (obj["CHIN"] ?: obj["chin"])?.jsonPrimitive?.intOrNull?.coerceAtLeast(0) ?: 0
+                )
+            }.getOrDefault(BlemishZoneCounts())
+        }
+    }
+}
+
+data class BlemishMetrics(
+    val blemishScore: Float,
+    val estimatedSpotCount: Int,
+    val spots: List<BlemishSpot> = emptyList(),
+    val zoneCounts: BlemishZoneCounts = BlemishZoneCounts()
+)
 
 data class BlemishBox(
     val left: Float,
@@ -23,7 +71,11 @@ object YoloBlemishPostProcessor {
     fun decode(
         output: Array<FloatArray>,
         confidenceThreshold: Float = DEFAULT_CONFIDENCE_THRESHOLD,
-        iouThreshold: Float = DEFAULT_IOU_THRESHOLD
+        iouThreshold: Float = DEFAULT_IOU_THRESHOLD,
+        inputSize: Float = 640f,
+        eyeLineYNorm: Float = 0.40f,
+        mouthLineYNorm: Float = 0.70f,
+        midlineXNorm: Float = 0.50f
     ): BlemishMetrics {
         if (output.size < 5) return BlemishMetrics(0f, 0)
         val cxRow = output[0]
@@ -71,15 +123,60 @@ object YoloBlemishPostProcessor {
             }
         }
 
+        val safeInputSize = inputSize.coerceAtLeast(1f)
+        val spots = ArrayList<BlemishSpot>(kept.size)
         var severitySum = 0f
         for (box in kept) {
             // Higher-confidence lesions contribute slightly more severity
             severitySum += (0.55f + box.confidence * 0.75f)
+            val centerXNorm = (((box.left + box.right) * 0.5f) / safeInputSize).coerceIn(0f, 1f)
+            val centerYNorm = (((box.top + box.bottom) * 0.5f) / safeInputSize).coerceIn(0f, 1f)
+            spots.add(
+                BlemishSpot(
+                    centerXNorm = centerXNorm,
+                    centerYNorm = centerYNorm,
+                    confidence = box.confidence
+                )
+            )
         }
         val normalizedScore = (severitySum / 10f).coerceIn(0f, 1f)
+        val zoneCounts = mapSpotsToZones(
+            spots = spots,
+            eyeLineYNorm = eyeLineYNorm,
+            mouthLineYNorm = mouthLineYNorm,
+            midlineXNorm = midlineXNorm
+        )
         return BlemishMetrics(
             blemishScore = normalizedScore,
-            estimatedSpotCount = kept.size
+            estimatedSpotCount = kept.size,
+            spots = spots,
+            zoneCounts = zoneCounts
+        )
+    }
+
+    fun mapSpotsToZones(
+        spots: List<BlemishSpot>,
+        eyeLineYNorm: Float = 0.40f,
+        mouthLineYNorm: Float = 0.70f,
+        midlineXNorm: Float = 0.50f
+    ): BlemishZoneCounts {
+        var forehead = 0
+        var leftCheek = 0
+        var rightCheek = 0
+        var chin = 0
+        for (spot in spots) {
+            when {
+                spot.centerYNorm < eyeLineYNorm -> forehead++
+                spot.centerYNorm >= mouthLineYNorm -> chin++
+                spot.centerXNorm < midlineXNorm -> leftCheek++
+                else -> rightCheek++
+            }
+        }
+        return BlemishZoneCounts(
+            forehead = forehead,
+            leftCheek = leftCheek,
+            rightCheek = rightCheek,
+            chin = chin
         )
     }
 

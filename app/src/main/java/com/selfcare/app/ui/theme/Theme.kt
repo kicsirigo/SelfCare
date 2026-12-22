@@ -16,9 +16,7 @@ import androidx.compose.ui.unit.dp
 @Immutable
 data class SelfCareSemanticColors(
     val hydration: Color,
-    val protein: Color,
-    val carbs: Color,
-    val fat: Color,
+    val healthy: Color,
     val warning: Color,
     val heroBorder: Color,
     val surfaceQuiet: Color
@@ -26,31 +24,25 @@ data class SelfCareSemanticColors(
 
 private val LightSemanticColors = SelfCareSemanticColors(
     hydration = HydrationLight,
-    protein = ProteinLight,
-    carbs = CarbsLight,
-    fat = FatLight,
+    healthy = HealthyLight,
     warning = WarningLight,
-    heroBorder = SagePrimaryLight.copy(alpha = 0.30f),
+    heroBorder = SagePrimaryLight.copy(alpha = 0.28f),
     surfaceQuiet = SurfaceQuietLight
 )
 
 private val DarkSemanticColors = SelfCareSemanticColors(
     hydration = HydrationDark,
-    protein = ProteinDark,
-    carbs = CarbsDark,
-    fat = FatDark,
+    healthy = HealthyDark,
     warning = WarningDark,
-    heroBorder = NeonGreen.copy(alpha = 0.38f),
+    heroBorder = SagePrimaryDark.copy(alpha = 0.34f),
     surfaceQuiet = SurfaceQuietDark
 )
 
 private val AmoledSemanticColors = SelfCareSemanticColors(
     hydration = HydrationDark,
-    protein = ProteinDark,
-    carbs = CarbsDark,
-    fat = FatDark,
+    healthy = HealthyDark,
     warning = WarningDark,
-    heroBorder = NeonGreen.copy(alpha = 0.42f),
+    heroBorder = SagePrimaryDark.copy(alpha = 0.38f),
     surfaceQuiet = SurfaceQuietAmoled
 )
 

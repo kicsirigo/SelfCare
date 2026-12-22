@@ -9,6 +9,7 @@ import com.selfcare.app.data.local.entity.HaircutBaselineEntity
 import com.selfcare.app.data.local.entity.HygieneLogEntity
 import com.selfcare.app.data.local.entity.ProductEntity
 import com.selfcare.app.data.local.entity.RoutineLogEntity
+import com.selfcare.app.data.local.entity.WaterLogEntity
 import com.selfcare.app.ui.localization.LocaleHelper
 import com.selfcare.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.first
@@ -43,7 +44,7 @@ class Tier3PersistenceAndLocalizationTest {
     }
 
     @Test
-    fun roomDb_roundtripAcrossAllFiveEntities() {
+    fun roomDb_roundtripAcrossAllSixEntities() {
         runBlocking {
         val now = e2eRule.clock.millis()
         val epochDay = 20779L
@@ -78,7 +79,9 @@ class Tier3PersistenceAndLocalizationTest {
                 skinTextureVariance = 14.0f,
                 lipDrynessScore = 0.28f,
                 hairToFaceRatio = 0.41f,
-                lightingQualityScore = 0.92f
+                lightingQualityScore = 0.92f,
+                tZoneShineScore = 0.30f,
+                blemishZonesJson = """{"FOREHEAD":1,"LEFT_CHEEK":0,"RIGHT_CHEEK":0,"CHIN":1}"""
             )
         )
         val hygieneId = e2eRule.database.hygieneDao().upsert(
@@ -99,18 +102,27 @@ class Tier3PersistenceAndLocalizationTest {
                 isActive = true
             )
         )
+        val waterId = e2eRule.database.hydrationDao().insertWater(
+            WaterLogEntity(
+                dateEpochDay = epochDay,
+                amountMl = 250,
+                loggedAtEpochMillis = now
+            )
+        )
 
         assertTrue(productId > 0L)
         assertTrue(routineId > 0L)
         assertTrue(checkInId > 0L)
         assertTrue(hygieneId > 0L)
         assertTrue(baselineId > 0L)
+        assertTrue(waterId > 0L)
 
         assertEquals(1, e2eRule.database.productDao().observeAll().first().size)
         assertEquals(1, e2eRule.database.routineDao().observeByDate(epochDay).first().size)
         assertEquals(1, e2eRule.database.faceCheckInDao().observeRecent(10).first().size)
         assertEquals(1, e2eRule.database.hygieneDao().observeByDate(epochDay).first().size)
         assertNotNull(e2eRule.database.haircutBaselineDao().getActiveBaseline())
+        assertEquals(1, e2eRule.database.hydrationDao().observeWaterForDay(epochDay).first().size)
         }
     }
 
@@ -123,6 +135,7 @@ class Tier3PersistenceAndLocalizationTest {
         e2eRule.settingsRepository.setThemeMode(ThemeMode.AMOLED)
         e2eRule.settingsRepository.setAppLanguage(AppLanguage.HU)
         e2eRule.settingsRepository.setAutoDeleteCheckInPhotos(true)
+        e2eRule.settingsRepository.setDailyWaterTargetMl(3000)
 
         e2eRule.database.productDao().insert(
             ProductEntity(
@@ -160,7 +173,9 @@ class Tier3PersistenceAndLocalizationTest {
                 skinTextureVariance = 15f,
                 lipDrynessScore = 0.30f,
                 hairToFaceRatio = 0.42f,
-                lightingQualityScore = 0.90f
+                lightingQualityScore = 0.90f,
+                tZoneShineScore = 0.28f,
+                blemishZonesJson = """{"FOREHEAD":0,"LEFT_CHEEK":1,"RIGHT_CHEEK":0,"CHIN":0}"""
             )
         )
         e2eRule.database.haircutBaselineDao().insert(
@@ -169,6 +184,13 @@ class Tier3PersistenceAndLocalizationTest {
                 growthThresholdPercent = 15f,
                 recordedAtEpochMillis = now,
                 isActive = true
+            )
+        )
+        e2eRule.database.hydrationDao().insertWater(
+            WaterLogEntity(
+                dateEpochDay = epochDay,
+                amountMl = 500,
+                loggedAtEpochMillis = now
             )
         )
 
@@ -183,6 +205,7 @@ class Tier3PersistenceAndLocalizationTest {
         e2eRule.settingsRepository.setThemeMode(ThemeMode.LIGHT)
         e2eRule.settingsRepository.setAppLanguage(AppLanguage.EN)
         e2eRule.settingsRepository.setAutoDeleteCheckInPhotos(false)
+        e2eRule.settingsRepository.setDailyWaterTargetMl(2000)
 
         val importResult = e2eRule.container.backupRepository.importFromUri(e2eRule.app, backupUri)
         assertTrue(importResult.isSuccess)
@@ -192,11 +215,13 @@ class Tier3PersistenceAndLocalizationTest {
         assertEquals(1, summary.hygieneLogsCount)
         assertEquals(1, summary.faceCheckInsCount)
         assertEquals(1, summary.haircutBaselinesCount)
+        assertEquals(1, summary.waterLogsCount)
 
         val restoredSettings = e2eRule.settingsRepository.settings.first()
         assertEquals(ThemeMode.AMOLED, restoredSettings.themeMode)
         assertEquals(AppLanguage.HU, restoredSettings.appLanguage)
         assertTrue(restoredSettings.autoDeleteCheckInPhotos)
+        assertEquals(3000, restoredSettings.dailyWaterTargetMl)
 
         backupFile.delete()
         }
@@ -220,7 +245,10 @@ class Tier3PersistenceAndLocalizationTest {
         assertFalse(manifest.contains("ACCESS_FINE_LOCATION"))
         assertFalse(manifest.contains("READ_CONTACTS"))
 
-        val buildGradle = File(root, "app/build.gradle.kts").readText().lowercase()
+        val rawBuildGradle = File(root, "app/build.gradle.kts").readText()
+        assertTrue(rawBuildGradle.contains("applicationId = \"com.sera.app\""))
+        assertTrue(rawBuildGradle.contains("versionName = \"4.0.0\""))
+        val buildGradle = rawBuildGradle.lowercase()
         val versionsToml = File(root, "gradle/libs.versions.toml").readText().lowercase()
         val forbiddenSdks = listOf("firebase", "crashlytics", "analytics", "mixpanel", "amplitude", "admob", "ads")
         forbiddenSdks.forEach { sdk ->

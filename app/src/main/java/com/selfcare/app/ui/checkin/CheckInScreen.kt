@@ -96,6 +96,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.selfcare.app.BuildConfig
 import com.selfcare.app.R
+import com.selfcare.app.domain.cv.BlemishZoneCounts
 import com.selfcare.app.domain.cv.CheckInDailyContext
 import com.selfcare.app.domain.cv.ImprovementTipCode
 import com.selfcare.app.domain.cv.LightingQualityChecker
@@ -105,14 +106,15 @@ import com.selfcare.app.domain.cv.MetricStatusLevel
 import com.selfcare.app.domain.cv.ShelfProductSummary
 import com.selfcare.app.domain.cv.TipVariant
 import com.selfcare.app.domain.ml.FaceAnalysisResult
+import com.selfcare.app.domain.ml.LiveDistanceStatus
+import com.selfcare.app.domain.ml.LiveFaceGuidance
 import com.selfcare.app.ui.components.CelebrationOverlay
 import com.selfcare.app.ui.components.HairHealthAnalysisCard
 import com.selfcare.app.ui.components.HeroScoreRing
 import com.selfcare.app.ui.components.MetricGaugeRow
 import com.selfcare.app.ui.components.statusLevelColor
 import com.selfcare.app.ui.icons.AppIcons
-import com.selfcare.app.ui.theme.NeonGreen
-import com.selfcare.app.ui.theme.NeonWarning
+import com.selfcare.app.ui.theme.SelfCareThemeTokens
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -137,6 +139,10 @@ fun CheckInScreen(
             Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED
         viewModel.updateCameraPermission(granted)
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.warmUpModels()
     }
 
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
@@ -274,23 +280,24 @@ fun CheckInScreen(
                 CameraPreviewCard(
                     cameraUnavailable = uiState.cameraUnavailable,
                     lightingReason = uiState.lightingAssessment?.warningReason,
+                    liveGuidance = uiState.liveGuidance,
                     isFaceDetected = uiState.isFaceDetected,
                     liveBrightnessPercent = uiState.liveBrightnessPercent,
                     screenFlashEnabled = uiState.screenFlashEnabled,
                     onImageCaptureReady = { imageCapture = it },
                     onCameraUnavailable = { viewModel.setCameraUnavailable(true) },
-                    onLiveFrameSampled = { bitmap, pixels, width, height ->
+                    onLiveFrameSampled = { bitmap, pixels, width, height, rotationDegrees ->
                         val assessment = LightingQualityChecker.assess(
                             pixels = pixels,
                             width = width,
                             height = height
                         )
-                        viewModel.onLiveFrameSampled(bitmap, assessment)
+                        viewModel.onLiveFrameSampled(bitmap, assessment, rotationDegrees)
                     },
                     cameraExecutor = cameraExecutor
                 )
 
-                val canCapture = !uiState.isCapturing
+                val canCapture = uiState.hasCameraPermission && !uiState.isCapturing
 
                 Button(
                     onClick = {
@@ -390,6 +397,8 @@ fun CheckInScreen(
                 blemishScore = result.checkIn.blemishScore,
                 blemishCount = result.checkIn.blemishCount,
                 stubbleScore = result.checkIn.stubbleScore,
+                tZoneShineScore = result.checkIn.tZoneShineScore,
+                blemishZonesJson = result.checkIn.blemishZonesJson,
                 shaveDue = uiState.isShaveReminderDue,
                 shelfProducts = uiState.shelfProducts,
                 dailyContext = uiState.dailyContext,
@@ -416,6 +425,8 @@ fun CheckInScreen(
                 blemishScore = latest.blemishScore,
                 blemishCount = latest.blemishCount,
                 stubbleScore = latest.stubbleScore,
+                tZoneShineScore = latest.tZoneShineScore,
+                blemishZonesJson = latest.blemishZonesJson,
                 shaveDue = uiState.isShaveReminderDue,
                 shelfProducts = uiState.shelfProducts,
                 dailyContext = uiState.dailyContext,
@@ -509,12 +520,13 @@ private fun MissingCameraPermissionCard(
 private fun CameraPreviewCard(
     cameraUnavailable: Boolean,
     lightingReason: LightingWarningReason?,
+    liveGuidance: LiveFaceGuidance?,
     isFaceDetected: Boolean?,
     liveBrightnessPercent: Int?,
     screenFlashEnabled: Boolean,
     onImageCaptureReady: (ImageCapture?) -> Unit,
     onCameraUnavailable: () -> Unit,
-    onLiveFrameSampled: (Bitmap, IntArray, Int, Int) -> Unit,
+    onLiveFrameSampled: (Bitmap, IntArray, Int, Int, Int) -> Unit,
     cameraExecutor: java.util.concurrent.ExecutorService
 ) {
     val context = LocalContext.current
@@ -589,13 +601,14 @@ private fun CameraPreviewCard(
                                             lastAnalyzedMs = now
                                             val sample = extractLuminanceSample(image)
                                             if (sample != null) {
-                                                val oriented = runCatching { image.toOrientedBitmap() }.getOrNull()
-                                                if (oriented != null) {
+                                                val rawBitmap = runCatching { image.toBitmap() }.getOrNull()
+                                                if (rawBitmap != null) {
                                                     onLiveFrameSampled(
-                                                        oriented,
+                                                        rawBitmap,
                                                         sample.pixels,
                                                         sample.width,
-                                                        sample.height
+                                                        sample.height,
+                                                        image.imageInfo.rotationDegrees
                                                     )
                                                 }
                                             }
@@ -658,11 +671,14 @@ private fun CameraPreviewCard(
             }
         }
 
-        // Guided framing overlay: green when face detected, red when no face detected (no brightness restriction)
-        val guideColor = when (isFaceDetected) {
-            true -> MaterialTheme.colorScheme.primary
-            false -> MaterialTheme.colorScheme.error
-            null -> MaterialTheme.colorScheme.outline
+        // Guided framing overlay: primary when ready, warning when face needs adjustment, error when no face
+        val faceDetected = liveGuidance?.faceDetected ?: (isFaceDetected == true)
+        val isReadyToCapture = liveGuidance?.isReadyToCapture ?: (isFaceDetected == true)
+        val guideColor = when {
+            isReadyToCapture -> MaterialTheme.colorScheme.primary
+            faceDetected -> SelfCareThemeTokens.colors.warning
+            isFaceDetected == false || liveGuidance?.faceDetected == false -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.outline
         }
 
         val reducedMotion = com.selfcare.app.ui.components.rememberReducedMotion()
@@ -731,26 +747,36 @@ private fun CameraPreviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = when (isFaceDetected) {
-                        true -> MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
-                        false -> MaterialTheme.colorScheme.error.copy(alpha = 0.88f)
-                        null -> MaterialTheme.colorScheme.surface.copy(alpha = 0.80f)
+                    color = when {
+                        isReadyToCapture -> MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
+                        faceDetected -> MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
+                        isFaceDetected == false || liveGuidance?.faceDetected == false ->
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.88f)
+                        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.80f)
+                    },
+                    border = if (faceDetected && !isReadyToCapture) {
+                        BorderStroke(1.dp, SelfCareThemeTokens.colors.warning.copy(alpha = 0.75f))
+                    } else {
+                        null
                     },
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.testTag("checkin_face_status_badge")
                 ) {
                     Text(
-                        text = when (isFaceDetected) {
-                            true -> stringResource(R.string.checkin_face_detected)
-                            false -> stringResource(R.string.checkin_no_face_detected)
-                            null -> stringResource(R.string.checkin_framing_hint)
+                        text = when {
+                            faceDetected -> stringResource(R.string.checkin_face_detected)
+                            isFaceDetected == false || liveGuidance?.faceDetected == false ->
+                                stringResource(R.string.checkin_no_face_detected)
+                            else -> stringResource(R.string.checkin_framing_hint)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = when (isFaceDetected) {
-                            true -> MaterialTheme.colorScheme.onPrimary
-                            false -> MaterialTheme.colorScheme.onError
-                            null -> MaterialTheme.colorScheme.onSurface
+                        color = when {
+                            isReadyToCapture -> MaterialTheme.colorScheme.onPrimary
+                            faceDetected -> SelfCareThemeTokens.colors.warning
+                            isFaceDetected == false || liveGuidance?.faceDetected == false ->
+                                MaterialTheme.colorScheme.onError
+                            else -> MaterialTheme.colorScheme.onSurface
                         },
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
@@ -779,23 +805,44 @@ private fun CameraPreviewCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                val guidanceText = when {
+                    liveGuidance == null || !liveGuidance.faceDetected ->
+                        stringResource(R.string.checkin_framing_hint)
+                    liveGuidance.isReadyToCapture ->
+                        stringResource(R.string.checkin_guidance_ready)
+                    !liveGuidance.isRollStraight ->
+                        stringResource(R.string.checkin_guidance_tilt)
+                    !liveGuidance.isYawStraight ->
+                        stringResource(R.string.checkin_guidance_yaw)
+                    liveGuidance.distanceStatus == LiveDistanceStatus.TOO_FAR ->
+                        stringResource(R.string.checkin_guidance_closer)
+                    liveGuidance.distanceStatus == LiveDistanceStatus.TOO_CLOSE ->
+                        stringResource(R.string.checkin_guidance_farther)
+                    !liveGuidance.isSharp ->
+                        stringResource(R.string.checkin_guidance_blur)
+                    else ->
+                        stringResource(R.string.checkin_guidance_ready)
+                }
                 Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                    shape = RoundedCornerShape(8.dp)
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, guideColor.copy(alpha = 0.65f)),
+                    modifier = Modifier.testTag("checkin_live_guidance_chip")
                 ) {
                     Text(
-                        text = stringResource(R.string.checkin_framing_hint),
+                        text = guidanceText,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Medium,
+                        color = if (faceDetected) guideColor else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
 
                 // Live Active AI Engine Pill on Camera Preview HUD
                 Surface(
-                    color = Color(0xFF0A1610).copy(alpha = 0.88f),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, NeonGreen.copy(alpha = 0.75f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)),
                     modifier = Modifier.testTag("checkin_live_ai_badge")
                 ) {
                     Row(
@@ -807,13 +854,13 @@ private fun CameraPreviewCard(
                             modifier = Modifier
                                 .size(7.dp)
                                 .clip(CircleShape)
-                                .background(NeonGreen)
+                                .background(MaterialTheme.colorScheme.primary)
                         )
                         Text(
                             text = stringResource(R.string.checkin_live_ai_hud),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Medium,
-                            color = NeonGreen,
+                            color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -868,6 +915,8 @@ private fun CheckInResultSummaryCard(
     blemishScore: Float = 0f,
     blemishCount: Int = 0,
     stubbleScore: Float = 0f,
+    tZoneShineScore: Float = 0f,
+    blemishZonesJson: String = "{}",
     shaveDue: Boolean = false,
     shelfProducts: List<ShelfProductSummary> = emptyList(),
     dailyContext: CheckInDailyContext = CheckInDailyContext(),
@@ -879,6 +928,8 @@ private fun CheckInResultSummaryCard(
     val lipEval = MetricInterpreter.interpretLipDryness(lipDryness)
     val blemishEval = MetricInterpreter.interpretBlemish(blemishScore, blemishCount)
     val stubbleEval = MetricInterpreter.interpretStubble(stubbleScore)
+    val tZoneShineEval = MetricInterpreter.interpretTZoneShine(tZoneShineScore)
+    val zoneCounts = lastAnalysis?.blemishZoneCounts ?: BlemishZoneCounts.fromJson(blemishZonesJson)
     val ratingSummary = MetricInterpreter.computeObjectiveRating(
         underEyeDelta = underEyeDelta,
         redness = redness,
@@ -930,6 +981,44 @@ private fun CheckInResultSummaryCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            if (lastAnalysis?.isLightingAcceptable == false) {
+                val lightingWarningText = when (lastAnalysis.lightingWarningReason) {
+                    LightingWarningReason.TOO_DARK.name ->
+                        stringResource(R.string.checkin_lighting_soft_too_dark)
+                    LightingWarningReason.TOO_BRIGHT.name ->
+                        stringResource(R.string.checkin_lighting_soft_too_bright)
+                    else ->
+                        stringResource(R.string.checkin_lighting_soft_uneven)
+                }
+                val warningColor = SelfCareThemeTokens.colors.warning
+                Surface(
+                    color = warningColor.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, warningColor.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("checkin_lighting_warning_chip")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Warning,
+                            contentDescription = null,
+                            tint = warningColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = lightingWarningText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
 
@@ -1026,7 +1115,7 @@ private fun CheckInResultSummaryCard(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(NeonGreen)
+                                .background(MaterialTheme.colorScheme.primary)
                         )
                         Text(
                             text = stringResource(R.string.checkin_ai_engines_compact),
@@ -1040,7 +1129,7 @@ private fun CheckInResultSummaryCard(
                     Text(
                         text = if (durationMs > 0L) "${durationMs} ms · ›" else "›",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NeonGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -1189,6 +1278,15 @@ private fun CheckInResultSummaryCard(
                     },
                     blemishCount
                 )
+            )
+
+            BlemishZonesBreakdownStrip(zoneCounts = zoneCounts)
+
+            MetricGaugeRow(
+                title = stringResource(R.string.checkin_metric_tzone_shine),
+                assessment = tZoneShineEval,
+                explanation = stringResource(R.string.metric_score_label, tZoneShineEval.scorePercent) +
+                    " (${String.format(Locale.US, "%.0f%%", tZoneShineScore.coerceIn(0f, 1f) * 100f)})"
             )
 
             MetricGaugeRow(
@@ -1418,6 +1516,98 @@ private fun HaircutBaselineCard(
                 Text(text = stringResource(R.string.checkin_haircut_reset))
             }
         }
+    }
+}
+
+@kotlin.OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BlemishZonesBreakdownStrip(
+    zoneCounts: BlemishZoneCounts
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("checkin_blemish_zones_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.checkin_blemish_zones_title),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (zoneCounts.total == 0) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = AppIcons.CheckCircle,
+                        contentDescription = null,
+                        tint = SelfCareThemeTokens.colors.healthy,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.checkin_zones_clear),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SelfCareThemeTokens.colors.healthy,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BlemishZoneChip(
+                        label = stringResource(R.string.checkin_zone_forehead),
+                        count = zoneCounts.forehead
+                    )
+                    BlemishZoneChip(
+                        label = stringResource(R.string.checkin_zone_left_cheek),
+                        count = zoneCounts.leftCheek
+                    )
+                    BlemishZoneChip(
+                        label = stringResource(R.string.checkin_zone_right_cheek),
+                        count = zoneCounts.rightCheek
+                    )
+                    BlemishZoneChip(
+                        label = stringResource(R.string.checkin_zone_chin),
+                        count = zoneCounts.chin
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BlemishZoneChip(
+    label: String,
+    count: Int
+) {
+    val active = count > 0
+    val accent = if (active) SelfCareThemeTokens.colors.warning else SelfCareThemeTokens.colors.healthy
+    Surface(
+        color = if (active) accent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(
+            1.dp,
+            if (active) accent.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+        )
+    ) {
+        Text(
+            text = "$label: $count",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (active) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
     }
 }
 

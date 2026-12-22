@@ -1,12 +1,10 @@
 package com.selfcare.app.ui.trends
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,35 +20,24 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.selfcare.app.ui.theme.NeonGreen
-import com.selfcare.app.ui.theme.SelfCareThemeTokens
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.selfcare.app.R
 import com.selfcare.app.data.local.entity.FaceCheckInEntity
@@ -58,6 +45,7 @@ import com.selfcare.app.data.repository.AdherenceCorrelation
 import com.selfcare.app.data.repository.FaceCheckInRepository
 import com.selfcare.app.data.repository.MetricBaselineTrend
 import com.selfcare.app.data.repository.TrendDirection
+import com.selfcare.app.domain.cv.BlemishZoneCounts
 import com.selfcare.app.domain.cv.MetricAssessment
 import com.selfcare.app.domain.cv.MetricInterpreter
 import com.selfcare.app.domain.cv.MetricStatusLevel
@@ -93,15 +81,6 @@ fun TrendsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-
-        if (uiState.weightHistory.isNotEmpty() || uiState.avgDailyCalories7d != null || uiState.calorieChartBars.any { it.caloriesKcal > 0 }) {
-            item {
-                WeightAndNutritionTrendCard(
-                    uiState = uiState,
-                    onSelectCalorieRange = viewModel::selectCalorieRangeDays
-                )
-            }
         }
 
         if (summary.totalCheckIns == 0) {
@@ -235,6 +214,19 @@ fun TrendsScreen(
                 )
             }
             item {
+                val eval = summary.tZoneShineTrend.latestValue?.let { MetricInterpreter.interpretTZoneShine(it) }
+                MetricTrendCard(
+                    title = stringResource(R.string.trends_metric_tzone_shine),
+                    trend = summary.tZoneShineTrend,
+                    assessment = eval,
+                    explanation = eval?.let {
+                        stringResource(R.string.metric_score_label, it.scorePercent)
+                    },
+                    formatPattern = "%.2f",
+                    modifier = Modifier.testTag("trends_metric_card_tzone_shine")
+                )
+            }
+            item {
                 val eval = summary.lipDrynessTrend.latestValue?.let { MetricInterpreter.interpretLipDryness(it) }
                 MetricTrendCard(
                     title = stringResource(R.string.trends_metric_lip),
@@ -283,7 +275,8 @@ fun TrendsScreen(
             }
 
             item {
-                val latestSpots = uiState.recentCheckIns.firstOrNull()?.blemishCount ?: 0
+                val latestCheckIn = uiState.recentCheckIns.firstOrNull()
+                val latestSpots = latestCheckIn?.blemishCount ?: 0
                 val latestBlemishScore = summary.blemishTrend.latestValue ?: 0f
                 val blemishEval = MetricInterpreter.interpretBlemish(latestBlemishScore, latestSpots)
                 MetricTrendCard(
@@ -302,6 +295,14 @@ fun TrendsScreen(
                     formatPattern = "%.2f",
                     modifier = Modifier.testTag("trends_metric_card_blemish")
                 )
+            }
+
+            uiState.recentCheckIns.firstOrNull()?.let { latestCheckIn ->
+                item {
+                    LatestBlemishZonesCard(
+                        zoneCounts = BlemishZoneCounts.fromJson(latestCheckIn.blemishZonesJson)
+                    )
+                }
             }
 
             item {
@@ -451,6 +452,83 @@ fun TrendsScreen(
                                         selectedIds + item.id
                                     }
                                 }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LatestBlemishZonesCard(
+    zoneCounts: BlemishZoneCounts
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("trends_blemish_zones_card"),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.checkin_blemish_zones_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (zoneCounts.total == 0) {
+                Text(
+                    text = stringResource(R.string.checkin_zones_clear),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                val zones = listOf(
+                    R.string.checkin_zone_forehead to zoneCounts.forehead,
+                    R.string.checkin_zone_left_cheek to zoneCounts.leftCheek,
+                    R.string.checkin_zone_right_cheek to zoneCounts.rightCheek,
+                    R.string.checkin_zone_chin to zoneCounts.chin
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    zones.forEach { (labelRes, count) ->
+                        val hasSpots = count > 0
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (hasSpots) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (hasSpots) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                                } else {
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                                }
+                            )
+                        ) {
+                            Text(
+                                text = "${stringResource(labelRes)}: $count",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (hasSpots) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (hasSpots) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -776,248 +854,6 @@ private fun CheckInHistoryItemCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun WeightAndNutritionTrendCard(
-    uiState: TrendsUiState,
-    onSelectCalorieRange: (Int) -> Unit
-) {
-    val weights = uiState.weightHistory
-    val latest = weights.lastOrNull()?.weightKg
-    val first = weights.firstOrNull()?.weightKg
-    val delta = if (latest != null && first != null && weights.size >= 2) latest - first else null
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("trends_weight_nutrition_card"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.trends_weight_nutrition_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (latest != null) {
-                    Text(
-                        text = String.format(Locale.US, "%.1f kg", latest),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            if (weights.size >= 2) {
-                NeonSparklineChart(values = weights.map { it.weightKg })
-            } else if (weights.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.trends_weight_no_entries),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (delta != null) {
-                    val sign = if (delta >= 0f) "+" else ""
-                    Text(
-                        text = stringResource(
-                            R.string.trends_weight_delta,
-                            "$sign${String.format(Locale.US, "%.1f", delta)}"
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                uiState.targetWeightKg?.let { target ->
-                    Text(
-                        text = stringResource(
-                            R.string.trends_weight_target,
-                            String.format(Locale.US, "%.1f", target)
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (uiState.avgDailyCalories7d != null && uiState.avgDailyProtein7d != null) {
-                Text(
-                    text = stringResource(
-                        R.string.trends_nutrition_range_avg,
-                        uiState.selectedCalorieRangeDays,
-                        uiState.avgDailyCalories7d,
-                        uiState.avgDailyProtein7d,
-                        uiState.nutritionDaysLogged7d
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (uiState.calorieChartBars.any { it.caloriesKcal > 0 }) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.trends_calorie_chart_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(R.string.trends_calorie_chart_target, uiState.dailyCalorieTarget),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SelfCareThemeTokens.colors.hydration
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(
-                        14 to R.string.trends_calorie_range_14d,
-                        30 to R.string.trends_calorie_range_30d,
-                        90 to R.string.trends_calorie_range_90d,
-                        365 to R.string.trends_calorie_range_365d
-                    ).forEach { (days, labelRes) ->
-                        FilterChip(
-                            selected = uiState.selectedCalorieRangeDays == days,
-                            onClick = { onSelectCalorieRange(days) },
-                            label = { Text(stringResource(labelRes)) },
-                            modifier = Modifier.testTag("trends_calorie_range_${days}d")
-                        )
-                    }
-                }
-                CalorieHistoryBarChart(
-                    bars = uiState.calorieChartBars,
-                    targetKcal = uiState.dailyCalorieTarget
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CalorieHistoryBarChart(
-    bars: List<DailyCalorieBar>,
-    targetKcal: Int
-) {
-    if (bars.isEmpty()) return
-    val maxVal = maxOf(
-        bars.maxOf { it.caloriesKcal },
-        (targetKcal * 1.15f).toInt(),
-        500
-    ).toFloat()
-    val errorColor = MaterialTheme.colorScheme.error
-    val emptyBarColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
-    val blueColor = SelfCareThemeTokens.colors.hydration
-    val dateFmt = remember { DateTimeFormatter.ofPattern("MM.dd", Locale.US) }
-    val firstDate = remember(bars) { LocalDate.ofEpochDay(bars.first().dateEpochDay).format(dateFmt) }
-    val midDate = remember(bars) { LocalDate.ofEpochDay(bars[bars.size / 2].dateEpochDay).format(dateFmt) }
-    val lastDate = remember(bars) { LocalDate.ofEpochDay(bars.last().dateEpochDay).format(dateFmt) }
-    val waveProgress = remember(bars.size, targetKcal) { Animatable(0f) }
-
-    LaunchedEffect(bars, targetKcal) {
-        waveProgress.snapTo(0f)
-        waveProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing)
-        )
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(126.dp)
-                .testTag("trends_calorie_bar_chart")
-        ) {
-            val count = bars.size.coerceAtLeast(1)
-            val gap = if (count <= 16) 4.dp.toPx() else if (count <= 32) 2.5.dp.toPx() else 1.5.dp.toPx()
-            val totalGap = gap * (count - 1)
-            val barWidth = ((size.width - totalGap) / count).coerceAtLeast(2f)
-            val chartHeight = size.height - 6.dp.toPx()
-            val globalP = waveProgress.value
-
-            bars.forEachIndexed { idx, bar ->
-                val x = idx * (barWidth + gap)
-                // Staggered left-to-right rise wave
-                val startOffset = (idx.toFloat() / count) * 0.45f
-                val localP = ((globalP - startOffset) / (1f - startOffset).coerceAtLeast(0.15f)).coerceIn(0f, 1f)
-                if (bar.caloriesKcal <= 0) {
-                    val stubH = 4.dp.toPx() * localP
-                    if (stubH > 0.5f) {
-                        drawRoundRect(
-                            color = emptyBarColor,
-                            topLeft = Offset(x, size.height - stubH),
-                            size = Size(barWidth, stubH),
-                            cornerRadius = CornerRadius(3f, 3f)
-                        )
-                    }
-                } else {
-                    val ratio = (bar.caloriesKcal / maxVal).coerceIn(0.04f, 1f)
-                    val h = (chartHeight * ratio * localP).coerceAtLeast(2f)
-                    val isSweetSpot = bar.caloriesKcal in (targetKcal * 0.90f).toInt()..(targetKcal * 1.08f).toInt()
-                    val barColor = when {
-                        bar.caloriesKcal > (targetKcal * 1.08f) -> errorColor
-                        isSweetSpot -> NeonGreen
-                        else -> blueColor
-                    }
-                    drawRoundRect(
-                        color = barColor,
-                        topLeft = Offset(x, size.height - h),
-                        size = Size(barWidth, h),
-                        cornerRadius = CornerRadius(4f, 4f)
-                    )
-                    if (isSweetSpot && localP > 0.85f) {
-                        drawRoundRect(
-                            color = Color.White.copy(alpha = 0.55f),
-                            topLeft = Offset(x, size.height - h),
-                            size = Size(barWidth, 2.5.dp.toPx()),
-                            cornerRadius = CornerRadius(3f, 3f)
-                        )
-                    }
-                }
-            }
-
-            // Dashed daily calorie target line
-            val targetY = size.height - (chartHeight * (targetKcal / maxVal).coerceIn(0.05f, 1f))
-            drawLine(
-                color = Color.White.copy(alpha = 0.65f),
-                start = Offset(0f, targetY),
-                end = Offset(size.width, targetY),
-                strokeWidth = 1.5.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(text = firstDate, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(text = midDate, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(text = lastDate, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

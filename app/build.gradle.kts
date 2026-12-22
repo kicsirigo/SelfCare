@@ -25,11 +25,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.selfcare.app"
+        applicationId = "com.sera.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 58
-        versionName = "3.21.0"
+        versionCode = 59
+        versionName = "4.0.0"
 
         buildConfigField(
             "String",

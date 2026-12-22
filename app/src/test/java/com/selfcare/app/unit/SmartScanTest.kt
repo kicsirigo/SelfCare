@@ -63,9 +63,9 @@ class SmartScanTest {
 
     @Test
     fun aiCoachLanguageDetector_andRoutineStepOrder_workCorrectly() {
-        assertFalse(GroqVisionProductClient.isLikelyHungarian("Hello, what should I eat for dinner?"))
-        assertFalse(GroqVisionProductClient.isLikelyHungarian("How is my protein intake today?"))
-        assertTrue(GroqVisionProductClient.isLikelyHungarian("Szia, mit egyek vacsorára?"))
+        assertFalse(GroqVisionProductClient.isLikelyHungarian("Hello, how should I layer my evening skincare?"))
+        assertFalse(GroqVisionProductClient.isLikelyHungarian("How is my hydration today?"))
+        assertTrue(GroqVisionProductClient.isLikelyHungarian("Szia, milyen legyen az esti rutinom?"))
         assertTrue(GroqVisionProductClient.isLikelyHungarian("Mennyi vizet igyak ma?"))
 
         val cleanser = ProductEntity(name = "Foaming Cleanser", brand = "CeraVe", category = "OTHER", createdAtEpochMillis = 0L, updatedAtEpochMillis = 0L)

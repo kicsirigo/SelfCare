@@ -1,67 +1,20 @@
 package com.selfcare.app.unit
 
-import com.selfcare.app.data.remote.GroqVisionProductClient
 import com.selfcare.app.data.remote.GeminiVisionResult
+import com.selfcare.app.data.remote.GroqVisionProductClient
 import com.selfcare.app.domain.cv.CheckInDailyContext
 import com.selfcare.app.domain.cv.ImprovementTipCode
 import com.selfcare.app.domain.cv.MetricInterpreter
 import com.selfcare.app.domain.cv.MetricStatusLevel
 import com.selfcare.app.domain.cv.ShelfProductSummary
 import com.selfcare.app.domain.cv.TipVariant
-import com.selfcare.app.domain.health.AgeGroup
-import com.selfcare.app.domain.health.NutrientCode
-import com.selfcare.app.domain.health.VitaminCalculator
 import com.selfcare.app.ui.shelf.SmartScanQueryExtractor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
-class VitaminCalculatorAndProductAdviceTest {
-
-    @Test
-    fun `computeAgeYears calculates exact age and rejects invalid or future dates`() {
-        val today = LocalDate.of(2026, 11, 22)
-        assertEquals(26, VitaminCalculator.computeAgeYears("2000-05-10", today))
-        assertEquals(25, VitaminCalculator.computeAgeYears("2000-12-01", today))
-        assertNull(VitaminCalculator.computeAgeYears("2030-01-01", today))
-        assertNull(VitaminCalculator.computeAgeYears("not-a-date", today))
-        assertNull(VitaminCalculator.computeAgeYears(null, today))
-    }
-
-    @Test
-    fun `calculateForAge scales vitamin D and calcium across age brackets`() {
-        val teenPlan = VitaminCalculator.calculateForAge(16)
-        assertEquals(AgeGroup.TEEN_14_18, teenPlan.ageGroup)
-        assertEquals("1300 mg", teenPlan.requirements.first { it.code == NutrientCode.CALCIUM }.dailyAmount)
-        assertEquals("15 µg (600 IU)", teenPlan.requirements.first { it.code == NutrientCode.VITAMIN_D }.dailyAmount)
-
-        val seniorPlan = VitaminCalculator.calculateForAge(74)
-        assertEquals(AgeGroup.SENIOR_71_PLUS, seniorPlan.ageGroup)
-        assertEquals("20 µg (800 IU)", seniorPlan.requirements.first { it.code == NutrientCode.VITAMIN_D }.dailyAmount)
-        assertEquals("1200 mg", seniorPlan.requirements.first { it.code == NutrientCode.CALCIUM }.dailyAmount)
-    }
-
-    @Test
-    fun `calculateForAge matches shelf vitamins and ignores topical face creams`() {
-        val shelf = listOf(
-            ShelfProductSummary("Vitamin D3 2000 IU", "VITAMIN", "Cholecalciferol 50 µg"),
-            ShelfProductSummary("Magnesium Bisglycinate", "VITAMIN", "Magnesium, Vitamin B6"),
-            ShelfProductSummary("CeraVe Moisturizing Cream", "MOISTURIZER", "Ceramide NP, Glycerin")
-        )
-        val plan = VitaminCalculator.calculateForAge(25, shelf)
-        val vitD = plan.requirements.first { it.code == NutrientCode.VITAMIN_D }
-        val mag = plan.requirements.first { it.code == NutrientCode.MAGNESIUM }
-        val vitC = plan.requirements.first { it.code == NutrientCode.VITAMIN_C }
-
-        assertTrue(vitD.isCoveredOnShelf)
-        assertEquals(listOf("Vitamin D3 2000 IU"), vitD.coveredByProducts)
-        assertTrue(mag.isCoveredOnShelf)
-        assertFalse(vitC.isCoveredOnShelf)
-        assertEquals(2, plan.coveredCount)
-    }
+class ProductAdviceAndCategoryTest {
 
     @Test
     fun `computeObjectiveRating personalizes tips with shelf creams and warns on missing SPF`() {
@@ -106,6 +59,23 @@ class VitaminCalculatorAndProductAdviceTest {
             shelfProducts = shelfWithSpf
         )
         assertFalse(resultWithSpf.contextualTips.any { it.code == ImprovementTipCode.SPF_WITH_ACTIVES })
+    }
+
+    @Test
+    fun `interpretTZoneShine classifies matte to high sebum shine levels`() {
+        val optimal = MetricInterpreter.interpretTZoneShine(0.10f)
+        assertEquals(MetricStatusLevel.OPTIMAL, optimal.level)
+        assertTrue(optimal.scorePercent >= 90)
+
+        val good = MetricInterpreter.interpretTZoneShine(0.32f)
+        assertEquals(MetricStatusLevel.GOOD, good.level)
+
+        val moderate = MetricInterpreter.interpretTZoneShine(0.55f)
+        assertEquals(MetricStatusLevel.MODERATE, moderate.level)
+
+        val high = MetricInterpreter.interpretTZoneShine(0.82f)
+        assertEquals(MetricStatusLevel.HIGH, high.level)
+        assertTrue(high.scorePercent < moderate.scorePercent)
     }
 
     @Test

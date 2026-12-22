@@ -7,11 +7,10 @@ import com.selfcare.app.data.local.SettingsRepository
 import com.selfcare.app.data.local.UserSettings
 import com.selfcare.app.data.local.entity.ProductEntity
 import com.selfcare.app.data.local.entity.RoutineLogEntity
+import com.selfcare.app.data.repository.HydrationRepository
 import com.selfcare.app.data.repository.HygieneRepository
-import com.selfcare.app.data.repository.NutritionRepository
 import com.selfcare.app.data.repository.ProductRepository
 import com.selfcare.app.data.repository.RoutineRepository
-import com.selfcare.app.domain.health.MealTimingAnalyzer
 import com.selfcare.app.domain.health.StreakCalculator
 import com.selfcare.app.domain.inci.DetectedConflict
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +22,10 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 data class RoutineCustomHabitItem(
     val habitKey: String,
@@ -45,8 +48,6 @@ data class RoutineUiState(
     val skippedProductIds: Set<Long> = emptySet(),
     val streakDays: Int = 0,
     val periodConflicts: List<DetectedConflict> = emptyList(),
-    val todayCaloriesKcal: Int = 0,
-    val calorieTargetKcal: Int = UserSettings.DEFAULT_CALORIE_TARGET,
     val todayWaterMl: Int = 0,
     val waterTargetMl: Int = UserSettings.DEFAULT_WATER_TARGET_ML,
     val shaveDaysUntilDue: Int? = null,
@@ -54,8 +55,6 @@ data class RoutineUiState(
 )
 
 private data class TodayPulseSnapshot(
-    val todayCaloriesKcal: Int = 0,
-    val calorieTargetKcal: Int = UserSettings.DEFAULT_CALORIE_TARGET,
     val todayWaterMl: Int = 0,
     val waterTargetMl: Int = UserSettings.DEFAULT_WATER_TARGET_ML,
     val shaveDaysUntilDue: Int? = null,
@@ -66,7 +65,7 @@ private data class TodayPulseSnapshot(
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoutineViewModel(
     private val routineRepository: RoutineRepository,
-    private val nutritionRepository: NutritionRepository? = null,
+    private val hydrationRepository: HydrationRepository? = null,
     private val hygieneRepository: HygieneRepository? = null,
     private val settingsRepository: SettingsRepository? = null,
     private val productRepository: ProductRepository? = null
@@ -79,12 +78,8 @@ class RoutineViewModel(
         routineRepository.observeLogsForDate(epochDay)
     }
 
-    private val todayMealsFlow = currentEpochDay.flatMapLatest { epochDay ->
-        nutritionRepository?.observeMealsForDay(epochDay) ?: flowOf(emptyList())
-    }
-
     private val todayWaterFlow = currentEpochDay.flatMapLatest { epochDay ->
-        nutritionRepository?.observeWaterForDay(epochDay) ?: flowOf(emptyList())
+        hydrationRepository?.observeWaterForDay(epochDay) ?: flowOf(emptyList())
     }
 
     private val allHygieneLogsFlow = hygieneRepository?.observeAllLogs() ?: flowOf(emptyList())
@@ -92,12 +87,10 @@ class RoutineViewModel(
 
     private val pulseFlow = combine(
         currentEpochDay,
-        todayMealsFlow,
         todayWaterFlow,
         allHygieneLogsFlow,
         settingsFlow
-    ) { epochDay, meals, waterLogs, hygieneLogs, settings ->
-        val todayKcal = meals.sumOf { it.caloriesKcal }
+    ) { epochDay, waterLogs, hygieneLogs, settings ->
         val todayWater = waterLogs.sumOf { it.amountMl }
         val shaveDaysUntilDue = settings.lastShaveEpochDay?.let { lastShave ->
             (settings.shaveIntervalDays - (epochDay - lastShave).toInt())
@@ -123,8 +116,6 @@ class RoutineViewModel(
         }
 
         TodayPulseSnapshot(
-            todayCaloriesKcal = todayKcal,
-            calorieTargetKcal = settings.dailyCalorieTarget,
             todayWaterMl = todayWater,
             waterTargetMl = settings.dailyWaterTargetMl,
             shaveDaysUntilDue = shaveDaysUntilDue,
@@ -200,7 +191,7 @@ class RoutineViewModel(
         val hairDone = logs.any { it.period == RoutineRepository.PERIOD_HAIR && it.completedAtEpochMillis > 0L }
         val completedHm = currentLog?.completedAtEpochMillis
             ?.takeIf { it > 0L }
-            ?.let { MealTimingAnalyzer.formatTimeHm(it) }
+            ?.let(::formatTimeHm)
             .orEmpty()
 
         RoutineUiState(
@@ -218,8 +209,6 @@ class RoutineViewModel(
             skippedProductIds = skippedIds,
             streakDays = StreakCalculator.computeCurrentStreak(activeDays, epochDay),
             periodConflicts = conflicts,
-            todayCaloriesKcal = pulse.todayCaloriesKcal,
-            calorieTargetKcal = pulse.calorieTargetKcal,
             todayWaterMl = pulse.todayWaterMl,
             waterTargetMl = pulse.waterTargetMl,
             shaveDaysUntilDue = pulse.shaveDaysUntilDue,
@@ -280,7 +269,7 @@ class RoutineViewModel(
     }
 
     fun quickAddWater250() {
-        val repo = nutritionRepository ?: return
+        val repo = hydrationRepository ?: return
         viewModelScope.launch {
             repo.logWater(250, dateEpochDay = currentEpochDay.value)
         }
@@ -330,9 +319,18 @@ class RoutineViewModel(
             }
         }
 
+        private val TIME_HM_FORMATTER: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("HH:mm", Locale.US)
+
+        private fun formatTimeHm(epochMillis: Long): String =
+            Instant.ofEpochMilli(epochMillis)
+                .atZone(ZoneId.systemDefault())
+                .toLocalTime()
+                .format(TIME_HM_FORMATTER)
+
         fun factory(
             routineRepository: RoutineRepository,
-            nutritionRepository: NutritionRepository? = null,
+            hydrationRepository: HydrationRepository? = null,
             hygieneRepository: HygieneRepository? = null,
             settingsRepository: SettingsRepository? = null,
             productRepository: ProductRepository? = null
@@ -342,7 +340,7 @@ class RoutineViewModel(
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     return RoutineViewModel(
                         routineRepository = routineRepository,
-                        nutritionRepository = nutritionRepository,
+                        hydrationRepository = hydrationRepository,
                         hygieneRepository = hygieneRepository,
                         settingsRepository = settingsRepository,
                         productRepository = productRepository

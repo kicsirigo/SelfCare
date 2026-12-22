@@ -29,6 +29,12 @@ fun ResponseBody?.readBoundedUtf8(maxBytes: Long = DEFAULT_MAX_API_RESPONSE_BYTE
     return out.toString(StandardCharsets.UTF_8.name())
 }
 
+data class GroundedSourceRef(
+    val title: String,
+    val sourceLabel: String,
+    val url: String? = null
+)
+
 data class RemoteProductItem(
     val barcode: String,
     val name: String,

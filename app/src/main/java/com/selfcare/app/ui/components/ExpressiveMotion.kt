@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.selfcare.app.ui.theme.SelfCareThemeTokens
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.roundToInt
@@ -385,17 +386,19 @@ fun AnimatedStreakFlamePill(
 
     val outerFlamePath = remember { Path() }
     val innerFlamePath = remember { Path() }
-    val outerColor = Color(0xFFFF6B00)
-    val midColor = Color(0xFFFFB703)
-    val coreColor = Color(0xFFFFF3B0)
+    val outerColor = Color(0xFFE09F3E)
+    val midColor = Color(0xFFF59E0B)
+    val coreColor = Color(0xFFFEF3C7)
+    val warningAccent = SelfCareThemeTokens.colors.warning
+    val pillFill = SelfCareThemeTokens.colors.surfaceQuiet
     val glowBrush = remember {
-        Brush.radialGradient(colors = listOf(Color(0x66FF6B00), Color.Transparent))
+        Brush.radialGradient(colors = listOf(Color(0x55E09F3E), Color.Transparent))
     }
 
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = Color(0xFF24160A),
-        border = BorderStroke(1.dp, outerColor.copy(alpha = 0.72f)),
+        color = pillFill,
+        border = BorderStroke(1.dp, warningAccent.copy(alpha = 0.55f)),
         modifier = modifier.graphicsLayer {
             scaleX = popScale.value
             scaleY = popScale.value
@@ -478,7 +481,7 @@ fun AnimatedStreakFlamePill(
                 suffix = " $labelSuffix",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = midColor
+                color = warningAccent
             )
         }
     }

@@ -62,17 +62,109 @@ class BlemishAndUpdateManagerTest {
 
     @Test
     fun appUpdateManager_semVerSha256AndUrlValidation() {
-        assertTrue(AppUpdateManager.compareSemVer("1.3.0", "1.2.7") > 0)
-        assertEquals(0, AppUpdateManager.compareSemVer("v1.3.0", "1.3.0"))
-        assertTrue(AppUpdateManager.compareSemVer("1.2.7", "1.3.0") < 0)
+        assertEquals("Sera-release.apk", AppUpdateManager.RELEASE_APK_NAME)
+        assertEquals("SelfCare-release.apk", AppUpdateManager.LEGACY_RELEASE_APK_NAME)
+
+        assertTrue(AppUpdateManager.compareSemVer("4.0.0", "3.21.0") > 0)
+        assertEquals(0, AppUpdateManager.compareSemVer("v4.0.0", "4.0.0"))
+        assertTrue(AppUpdateManager.compareSemVer("3.21.0", "4.0.0") < 0)
 
         val hash = "a".repeat(64)
-        val sums = "$hash  SelfCare-release.apk\n${"b".repeat(64)}  SelfCare-debug.apk"
-        assertEquals(hash, AppUpdateManager.parseSha256ForFile(sums, "SelfCare-release.apk"))
+        val sums = "$hash  Sera-release.apk\n${"b".repeat(64)}  Sera-debug.apk"
+        assertEquals(hash, AppUpdateManager.parseSha256ForFile(sums, "Sera-release.apk"))
 
-        assertTrue(AppUpdateManager.isAllowedHttpsUrl("https://github.com/kicsirigo/SelfCare/releases/download/v1.3.0/SelfCare-release.apk"))
-        assertFalse(AppUpdateManager.isAllowedHttpsUrl("http://github.com/kicsirigo/SelfCare/releases/download/v1.3.0/SelfCare-release.apk"))
-        assertFalse(AppUpdateManager.isAllowedHttpsUrl("https://evil.example.com/SelfCare-release.apk"))
+        assertTrue(AppUpdateManager.isAllowedHttpsUrl("https://github.com/kicsirigo/SelfCare/releases/download/v4.0.0/Sera-release.apk"))
+        assertFalse(AppUpdateManager.isAllowedHttpsUrl("http://github.com/kicsirigo/SelfCare/releases/download/v4.0.0/Sera-release.apk"))
+        assertFalse(AppUpdateManager.isAllowedHttpsUrl("https://evil.example.com/Sera-release.apk"))
+    }
+
+    @Test
+    fun checkForUpdate_prefersSeraApkAndFallsBackToLegacySelfCareApkWithSeraUserAgent() = runTest {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val seenUserAgents = mutableListOf<String?>()
+
+        // 1. Primary Sera-release.apk match when both or Sera asset exists
+        val primaryClient = OkHttpClient.Builder()
+            .addInterceptor(Interceptor { chain ->
+                val req = chain.request()
+                seenUserAgents.add(req.header("User-Agent"))
+                val json = """
+                    {
+                      "tag_name": "v4.0.0",
+                      "body": "Sera 4.0.0",
+                      "assets": [
+                        { "name": "SelfCare-release.apk", "browser_download_url": "https://github.com/kicsirigo/SelfCare/releases/download/v4.0.0/SelfCare-release.apk", "size": 100 },
+                        { "name": "Sera-release.apk", "browser_download_url": "https://github.com/kicsirigo/SelfCare/releases/download/v4.0.0/Sera-release.apk", "size": 200 },
+                        { "name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/kicsirigo/SelfCare/releases/download/v4.0.0/SHA256SUMS.txt", "size": 64 }
+                      ]
+                    }
+                """.trimIndent()
+                Response.Builder()
+                    .request(req)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(json.toResponseBody("application/json".toMediaType()))
+                    .build()
+            })
+            .build()
+
+        val primaryManager = AppUpdateManager(context = context, httpClient = primaryClient)
+        val primaryRes = primaryManager.checkForUpdate("3.21.0")
+        assertTrue(primaryRes is UpdateCheckResult.UpdateAvailable)
+        val primaryInfo = (primaryRes as UpdateCheckResult.UpdateAvailable).info
+        assertEquals("Sera-release.apk", primaryInfo.apkFileName)
+        assertTrue(primaryInfo.apkDownloadUrl.endsWith("/Sera-release.apk"))
+        assertEquals("Sera-Android/3.21.0", seenUserAgents.first())
+
+        // 2. Legacy SelfCare-release.apk fallback when Sera-release.apk is absent + SHA-256 verification
+        val apkBytes = "legacy-apk-payload".toByteArray()
+        val digestHex = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(apkBytes)
+            .joinToString("") { "%02x".format(it) }
+
+        val legacyClient = OkHttpClient.Builder()
+            .addInterceptor(Interceptor { chain ->
+                val req = chain.request()
+                val url = req.url.toString()
+                when {
+                    url.contains("releases/latest") -> {
+                        val json = """
+                            {
+                              "tag_name": "v4.0.0",
+                              "body": "Legacy asset",
+                              "assets": [
+                                { "name": "SelfCare-release.apk", "browser_download_url": "https://github.com/kicsirigo/SelfCare/releases/download/v4.0.0/SelfCare-release.apk", "size": ${apkBytes.size} },
+                                { "name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/kicsirigo/SelfCare/releases/download/v4.0.0/SHA256SUMS.txt", "size": 90 }
+                              ]
+                            }
+                        """.trimIndent()
+                        Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                            .body(json.toResponseBody("application/json".toMediaType())).build()
+                    }
+                    url.endsWith("SHA256SUMS.txt") -> {
+                        Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                            .body("$digestHex  SelfCare-release.apk\n".toResponseBody("text/plain".toMediaType())).build()
+                    }
+                    else -> {
+                        assertEquals("Sera-Android", req.header("User-Agent"))
+                        Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                            .body(apkBytes.toResponseBody("application/vnd.android.package-archive".toMediaType())).build()
+                    }
+                }
+            })
+            .build()
+
+        val legacyManager = AppUpdateManager(context = context, httpClient = legacyClient)
+        val legacyRes = legacyManager.checkForUpdate("3.21.0")
+        assertTrue(legacyRes is UpdateCheckResult.UpdateAvailable)
+        val legacyInfo = (legacyRes as UpdateCheckResult.UpdateAvailable).info
+        assertEquals("SelfCare-release.apk", legacyInfo.apkFileName)
+
+        val dlRes = legacyManager.downloadAndVerifyUpdate(legacyInfo) { _, _ -> }
+        assertTrue("Expected legacy fallback APK to verify SHA-256, got $dlRes", dlRes is UpdateDownloadResult.ReadyToInstall)
+        assertTrue((dlRes as UpdateDownloadResult.ReadyToInstall).sha256Verified)
+        assertTrue(dlRes.apkFile.name.startsWith("Sera-"))
     }
 
     @Test
@@ -97,7 +189,7 @@ class BlemishAndUpdateManagerTest {
             versionName = "9.9.9",
             tagName = "v9.9.9",
             releaseNotes = "",
-            apkDownloadUrl = "https://github.com/kicsirigo/SelfCare/releases/download/v9.9.9/SelfCare-release.apk",
+            apkDownloadUrl = "https://github.com/kicsirigo/SelfCare/releases/download/v9.9.9/Sera-release.apk",
             apkSizeBytes = 14L,
             sha256SumsUrl = null
         )
@@ -157,7 +249,7 @@ class BlemishAndUpdateManagerTest {
                 val url = req.url.toString()
                 when {
                     url.endsWith("SHA256SUMS.txt") -> {
-                        val validSums = "${"a".repeat(64)}  SelfCare-release.apk\n"
+                        val validSums = "${"a".repeat(64)}  Sera-release.apk\n"
                         Response.Builder()
                             .request(req)
                             .protocol(Protocol.HTTP_1_1)
@@ -173,7 +265,7 @@ class BlemishAndUpdateManagerTest {
                             .protocol(Protocol.HTTP_1_1)
                             .code(302)
                             .message("Found")
-                            .header("Location", "https://evil.example.com/SelfCare-release.apk")
+                            .header("Location", "https://evil.example.com/Sera-release.apk")
                             .body("".toResponseBody("text/plain".toMediaType()))
                             .build()
                     }
@@ -188,7 +280,7 @@ class BlemishAndUpdateManagerTest {
             versionName = "9.9.9",
             tagName = "v9.9.9",
             releaseNotes = "",
-            apkDownloadUrl = "https://github.com/kicsirigo/SelfCare/releases/download/v9.9.9/SelfCare-release.apk",
+            apkDownloadUrl = "https://github.com/kicsirigo/SelfCare/releases/download/v9.9.9/Sera-release.apk",
             apkSizeBytes = 100L,
             sha256SumsUrl = "https://github.com/kicsirigo/SelfCare/releases/download/v9.9.9/SHA256SUMS.txt"
         )

@@ -25,5 +25,7 @@ data class FaceCheckInEntity(
     val notes: String = "",
     val blemishScore: Float = 0f,
     val blemishCount: Int = 0,
-    val stubbleScore: Float = 0f
+    val stubbleScore: Float = 0f,
+    val tZoneShineScore: Float = 0f,
+    val blemishZonesJson: String = "{}"
 )

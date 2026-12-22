@@ -71,8 +71,6 @@ import com.selfcare.app.ui.components.bounceClick
 import com.selfcare.app.ui.components.expressiveSpringSize
 import com.selfcare.app.ui.components.pressScale
 import com.selfcare.app.ui.icons.AppIcons
-import com.selfcare.app.ui.theme.NeonGreen
-import com.selfcare.app.ui.theme.NeonWarning
 import com.selfcare.app.ui.theme.SelfCareThemeTokens
 
 @Composable
@@ -371,7 +369,7 @@ fun RoutineScreenContent(
                             Icon(
                                 imageVector = AppIcons.CheckCircle,
                                 contentDescription = null,
-                                tint = NeonGreen,
+                                tint = SelfCareThemeTokens.colors.healthy,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -423,7 +421,7 @@ fun RoutineScreenContent(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${state.todayCaloriesKcal} / ${state.calorieTargetKcal} kcal  ·  ${state.todayWaterMl} / ${state.waterTargetMl} ml",
+                                text = "${state.todayWaterMl} / ${state.waterTargetMl} ml",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -436,7 +434,7 @@ fun RoutineScreenContent(
                                 Text(
                                     text = shaveText,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (daysLeft <= 0) NeonWarning else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (daysLeft <= 0) SelfCareThemeTokens.colors.warning else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -446,7 +444,8 @@ fun RoutineScreenContent(
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onQuickAddWater250()
                                 },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.testTag("routine_water_250_btn")
                             ) {
                                 Text(
                                     text = "+250 ml",
@@ -604,7 +603,7 @@ fun RoutineScreenContent(
                                 if (isEditMode) R.string.routine_edit_done else R.string.routine_edit_order
                             ),
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (isEditMode) NeonGreen else MaterialTheme.colorScheme.primary
+                            color = if (isEditMode) SelfCareThemeTokens.colors.healthy else MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -761,7 +760,7 @@ private fun PeriodStatusChip(
     label: String,
     done: Boolean
 ) {
-    val color = if (done) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+    val color = if (done) SelfCareThemeTokens.colors.healthy else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -776,7 +775,7 @@ private fun PeriodStatusChip(
             Icon(
                 imageVector = AppIcons.Check,
                 contentDescription = null,
-                tint = NeonGreen,
+                tint = SelfCareThemeTokens.colors.healthy,
                 modifier = Modifier.size(12.dp)
             )
         }
@@ -874,7 +873,7 @@ private fun RoutineProductRow(
                         text = "$stepNumber",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (isDoneToday) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isDoneToday) SelfCareThemeTokens.colors.healthy else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     IconButton(
                         onClick = onMoveDown,
@@ -891,7 +890,7 @@ private fun RoutineProductRow(
             } else {
                 Surface(
                     shape = CircleShape,
-                    color = if (isDoneToday) NeonGreen.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
+                    color = if (isDoneToday) SelfCareThemeTokens.colors.healthy.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.size(28.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -899,7 +898,7 @@ private fun RoutineProductRow(
                             text = "$stepNumber",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (isDoneToday) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (isDoneToday) SelfCareThemeTokens.colors.healthy else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -933,7 +932,7 @@ private fun RoutineProductRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isDoneToday) NeonGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isDoneToday) SelfCareThemeTokens.colors.healthy else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (isEditMode) {

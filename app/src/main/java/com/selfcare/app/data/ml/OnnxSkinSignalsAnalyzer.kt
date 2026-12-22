@@ -26,6 +26,8 @@ class OnnxSkinSignalsAnalyzer(private val context: Context) {
     @Volatile
     private var initAttempted: Boolean = false
 
+    fun warmUp(): Boolean = ensureSession() != null
+
     private fun ensureSession(): OrtSession? {
         session?.let { return it }
         if (initAttempted) return null
@@ -62,12 +64,19 @@ class OnnxSkinSignalsAnalyzer(private val context: Context) {
                     }
                 }
                 val env = OrtEnvironment.getEnvironment()
-                val opts = OrtSession.SessionOptions().apply {
-                    setIntraOpNumThreads(2)
+                val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+                val xnnpackSession = runCatching {
+                    OrtSession.SessionOptions().use { xnnOpts ->
+                        xnnOpts.setIntraOpNumThreads(threads)
+                        xnnOpts.addXnnpack(emptyMap())
+                        env.createSession(modelFile.absolutePath, xnnOpts)
+                    }
+                }.getOrNull()
+                val created = xnnpackSession ?: OrtSession.SessionOptions().use { cpuOpts ->
+                    cpuOpts.setIntraOpNumThreads(threads)
+                    env.createSession(modelFile.absolutePath, cpuOpts)
                 }
-                env.createSession(modelFile.absolutePath, opts).also { created ->
-                    session = created
-                }
+                created.also { session = it }
             }.getOrNull()
         }
     }

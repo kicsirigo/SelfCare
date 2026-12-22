@@ -6,13 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -21,15 +18,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -59,7 +54,6 @@ import com.selfcare.app.ui.components.ExpressiveThinkingDots
 import com.selfcare.app.ui.components.expressiveSpringSize
 import com.selfcare.app.ui.icons.AppIcons
 import com.selfcare.app.ui.onboarding.GroqSetupGuideDialog
-import com.selfcare.app.ui.theme.NeonGreen
 import com.selfcare.app.ui.theme.SelfCareThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -128,7 +122,7 @@ fun AiCoachChatSheet(
                     Icon(
                         imageVector = AppIcons.Sparkle,
                         contentDescription = null,
-                        tint = NeonGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Column {
@@ -173,23 +167,18 @@ fun AiCoachChatSheet(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 FilterChip(
-                    selected = state.scope.includeNutrition,
-                    onClick = viewModel::toggleNutritionScope,
-                    label = { Text(stringResource(R.string.ai_coach_scope_nutrition)) }
+                    selected = state.scope.includeRoutineHydration,
+                    onClick = viewModel::toggleRoutineHydrationScope,
+                    label = { Text(stringResource(R.string.ai_coach_scope_routine_hydration)) }
                 )
                 FilterChip(
-                    selected = state.scope.includeFitnessWeight,
-                    onClick = viewModel::toggleFitnessScope,
-                    label = { Text(stringResource(R.string.ai_coach_scope_fitness)) }
-                )
-                FilterChip(
-                    selected = state.scope.includeRoutineShelf,
-                    onClick = viewModel::toggleShelfScope,
+                    selected = state.scope.includeShelfInci,
+                    onClick = viewModel::toggleShelfInciScope,
                     label = { Text(stringResource(R.string.ai_coach_scope_shelf)) }
                 )
                 FilterChip(
                     selected = state.scope.includeFaceTrends,
-                    onClick = viewModel::toggleFaceScope,
+                    onClick = viewModel::toggleFaceTrendsScope,
                     label = { Text(stringResource(R.string.ai_coach_scope_face)) }
                 )
             }
@@ -285,7 +274,7 @@ fun AiCoachChatSheet(
                     horizontalArrangement = Arrangement.Start,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ExpressiveThinkingDots(color = NeonGreen)
+                    ExpressiveThinkingDots(color = MaterialTheme.colorScheme.primary)
                 }
             }
 

@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -33,8 +34,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.selfcare.app.ui.theme.NeonGreen
-import com.selfcare.app.ui.theme.NeonWarning
+import com.selfcare.app.ui.theme.SelfCareThemeTokens
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -62,17 +62,28 @@ fun CelebrationOverlay(
 ) {
     if (triggerKey <= 0) return
 
+    val healthyColor = SelfCareThemeTokens.colors.healthy
+    val hydrationColor = SelfCareThemeTokens.colors.hydration
+    val warningColor = SelfCareThemeTokens.colors.warning
+    val secondaryColor = MaterialTheme.colorScheme.secondary
+    val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant
+
     val progress = remember { Animatable(1f) }
-    val particles = remember(triggerKey) {
+    val particles = remember(
+        triggerKey,
+        healthyColor,
+        hydrationColor,
+        warningColor,
+        secondaryColor,
+        surfaceVariantColor
+    ) {
         val rng = Random(triggerKey * 7919 + 42)
         val palette = listOf(
-            NeonGreen,
-            Color(0xFF38BDF8),
-            NeonWarning,
-            Color(0xFFA855F7),
-            Color(0xFFF43F5E),
-            Color(0xFFFDE047),
-            Color.White
+            healthyColor,
+            hydrationColor,
+            warningColor,
+            secondaryColor,
+            surfaceVariantColor
         )
         List(48) { idx ->
             val angle = rng.nextFloat() * PI.toFloat() * 2f
@@ -217,6 +228,13 @@ fun AnimatedWaterGlass(
         )
     }
 
+    val healthyColor = SelfCareThemeTokens.colors.healthy
+    val hydrationColor = SelfCareThemeTokens.colors.hydration
+    val warningColor = SelfCareThemeTokens.colors.warning
+    val secondaryColor = MaterialTheme.colorScheme.secondary
+    val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+
     val glassPath = remember { Path() }
     val backWave = remember { Path() }
     val frontWave = remember { Path() }
@@ -251,7 +269,7 @@ fun AnimatedWaterGlass(
         // Subtle glass interior backdrop
         drawPath(
             path = glassPath,
-            color = Color(0xFF0F1A24).copy(alpha = 0.85f)
+            color = surfaceVariantColor.copy(alpha = 0.85f)
         )
 
         val fill = animatedFill.value
@@ -277,9 +295,9 @@ fun AnimatedWaterGlass(
                 drawPath(
                     path = backWave,
                     color = if (isGoalReached) {
-                        NeonGreen.copy(alpha = 0.35f)
+                        healthyColor.copy(alpha = 0.35f)
                     } else {
-                        Color(0xFF0EA5E9).copy(alpha = 0.45f)
+                        hydrationColor.copy(alpha = 0.45f)
                     }
                 )
 
@@ -296,13 +314,13 @@ fun AnimatedWaterGlass(
                 frontWave.close()
                 val liquidBrush = if (isGoalReached) {
                     Brush.verticalGradient(
-                        colors = listOf(Color(0xFF38BDF8), NeonGreen.copy(alpha = 0.85f)),
+                        colors = listOf(hydrationColor, healthyColor.copy(alpha = 0.85f)),
                         startY = waterTopY,
                         endY = bottomY
                     )
                 } else {
                     Brush.verticalGradient(
-                        colors = listOf(Color(0xFF38BDF8), Color(0xFF0284C7)),
+                        colors = listOf(hydrationColor, secondaryColor),
                         startY = waterTopY,
                         endY = bottomY
                     )
@@ -317,7 +335,7 @@ fun AnimatedWaterGlass(
                     val by = bottomY - bProgress * liquidDepth * 0.85f
                     if (by > waterTopY + 6f) {
                         drawCircle(
-                            color = Color.White.copy(alpha = (1f - bProgress) * 0.45f),
+                            color = onSurfaceColor.copy(alpha = (1f - bProgress) * 0.38f),
                             radius = 2.4f + (1f - bProgress) * 1.6f,
                             center = Offset(w * bxFrac, by)
                         )
@@ -329,7 +347,7 @@ fun AnimatedWaterGlass(
         // Glass outline
         drawPath(
             path = glassPath,
-            color = if (isGoalReached) NeonGreen else Color(0xFF7DD3FC).copy(alpha = 0.75f),
+            color = if (isGoalReached) healthyColor else hydrationColor.copy(alpha = 0.75f),
             style = Stroke(
                 width = if (isGoalReached) 2.6.dp.toPx() else 2.dp.toPx(),
                 cap = StrokeCap.Round,
@@ -339,7 +357,7 @@ fun AnimatedWaterGlass(
 
         // Subtle glass specular highlight line on the left side
         drawLine(
-            color = Color.White.copy(alpha = 0.28f),
+            color = onSurfaceColor.copy(alpha = 0.24f),
             start = Offset(topLeftX + w * 0.09f, padTop + h * 0.08f),
             end = Offset(bottomLeftX + w * 0.06f, bottomY - h * 0.10f),
             strokeWidth = 2.dp.toPx(),
@@ -353,19 +371,19 @@ fun AnimatedWaterGlass(
                 center = Offset(w * 0.14f, padTop * 0.55f),
                 outerRadius = 6.dp.toPx() * pulse,
                 innerRadius = 2.2.dp.toPx() * pulse,
-                color = NeonGreen.copy(alpha = pulse)
+                color = healthyColor.copy(alpha = pulse)
             )
             drawFourPointStar(
                 center = Offset(w * 0.87f, padTop * 0.45f),
                 outerRadius = 7.dp.toPx() * (1.25f - pulse * 0.3f),
                 innerRadius = 2.5.dp.toPx() * (1.25f - pulse * 0.3f),
-                color = Color(0xFFFDE047).copy(alpha = 0.9f)
+                color = warningColor.copy(alpha = 0.9f)
             )
             drawFourPointStar(
                 center = Offset(w * 0.52f, padTop * 0.30f),
                 outerRadius = 5.dp.toPx() * pulse,
                 innerRadius = 1.8.dp.toPx() * pulse,
-                color = Color(0xFF38BDF8).copy(alpha = pulse)
+                color = hydrationColor.copy(alpha = pulse)
             )
         }
     }

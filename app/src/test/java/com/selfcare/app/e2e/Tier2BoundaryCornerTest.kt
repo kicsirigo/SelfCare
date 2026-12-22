@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -47,6 +48,7 @@ class Tier2BoundaryCornerTest {
     fun emptyStates_displayedOnRoutineShelfAndTrends() {
         composeRule.waitUntilTagExists("routine_empty_state")
         composeRule.onNodeWithTag("routine_empty_state").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithTag("nav_nutrition", useUnmergedTree = true).fetchSemanticsNodes().size)
 
         composeRule.onNodeWithTag("nav_shelf").performClick()
         composeRule.waitUntilTagExists("shelf_empty_state")

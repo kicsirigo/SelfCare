@@ -34,7 +34,8 @@ data class AppUpdateInfo(
     val releaseNotes: String,
     val apkDownloadUrl: String,
     val apkSizeBytes: Long,
-    val sha256SumsUrl: String?
+    val sha256SumsUrl: String?,
+    val apkFileName: String = AppUpdateManager.RELEASE_APK_NAME
 )
 
 sealed interface UpdateCheckResult {
@@ -77,7 +78,7 @@ class AppUpdateManager(
                     .url(latestReleaseUrl)
                     .get()
                     .header("Accept", "application/vnd.github+json")
-                    .header("User-Agent", "SelfCare-Android/$currentVersionName")
+                    .header("User-Agent", "Sera-Android/$currentVersionName")
                     .build()
 
                 executeWithValidatedRedirects(request).use { response ->
@@ -99,7 +100,12 @@ class AppUpdateManager(
 
                     val apkAsset = assets.firstOrNull {
                         it["name"]?.jsonPrimitive?.contentOrNull.equals(RELEASE_APK_NAME, ignoreCase = true)
+                    } ?: assets.firstOrNull {
+                        it["name"]?.jsonPrimitive?.contentOrNull.equals(LEGACY_RELEASE_APK_NAME, ignoreCase = true)
                     }
+                    val matchedApkName = apkAsset?.get("name")?.jsonPrimitive?.contentOrNull
+                        ?.takeIf { it.isNotBlank() }
+                        ?: RELEASE_APK_NAME
                     val apkUrl = apkAsset?.get("browser_download_url")?.jsonPrimitive?.contentOrNull
                         ?.takeIf { isAllowedHttpsUrl(it) }
                     val apkSize = apkAsset?.get("size")?.jsonPrimitive?.longOrNull ?: 0L
@@ -118,7 +124,8 @@ class AppUpdateManager(
                                 releaseNotes = releaseNotes,
                                 apkDownloadUrl = apkUrl,
                                 apkSizeBytes = apkSize,
-                                sha256SumsUrl = sumsUrl
+                                sha256SumsUrl = sumsUrl,
+                                apkFileName = matchedApkName
                             )
                         )
                     } else {
@@ -149,9 +156,9 @@ class AppUpdateManager(
         updatesDir.listFiles()?.forEach { runCatching { it.delete() } }
 
         val safeVersion = info.versionName.replace(Regex("[^0-9A-Za-z._-]"), "_")
-        val targetFile = File(updatesDir, "SelfCare-$safeVersion.apk")
+        val targetFile = File(updatesDir, "Sera-$safeVersion.apk")
 
-        val expectedSha256 = fetchExpectedSha256(sumsUrl)
+        val expectedSha256 = fetchExpectedSha256(sumsUrl, info.apkFileName)
         if (expectedSha256 == null) {
             runCatching { targetFile.delete() }
             return@withContext UpdateDownloadResult.Error("Failed to fetch or parse expected SHA-256 checksum")
@@ -171,7 +178,7 @@ class AppUpdateManager(
                     val reqBuilder = Request.Builder()
                         .url(info.apkDownloadUrl)
                         .get()
-                        .header("User-Agent", "SelfCare-Android")
+                        .header("User-Agent", "Sera-Android")
                         .header("Accept-Encoding", "identity")
 
                     if (downloaded > 0L) {
@@ -346,7 +353,10 @@ class AppUpdateManager(
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun fetchExpectedSha256(url: String): String? {
+    private fun fetchExpectedSha256(
+        url: String,
+        apkFileName: String = RELEASE_APK_NAME
+    ): String? {
         if (!isAllowedHttpsUrl(url)) return null
         return runCatching {
             val req = Request.Builder().url(url).get().build()
@@ -354,7 +364,7 @@ class AppUpdateManager(
                 if (!resp.isSuccessful) return@use null
                 val body = resp.body ?: return@use null
                 val text = readBoundedUtf8(body, MAX_SHA256_SUMS_BYTES)
-                parseSha256ForFile(text, RELEASE_APK_NAME)
+                parseSha256ForFile(text, apkFileName)
             }
         }.getOrNull()
     }
@@ -362,7 +372,8 @@ class AppUpdateManager(
     companion object {
         const val DEFAULT_LATEST_RELEASE_URL =
             "https://api.github.com/repos/kicsirigo/SelfCare/releases/latest"
-        const val RELEASE_APK_NAME = "SelfCare-release.apk"
+        const val RELEASE_APK_NAME = "Sera-release.apk"
+        const val LEGACY_RELEASE_APK_NAME = "SelfCare-release.apk"
         const val SHA256_SUMS_NAME = "SHA256SUMS.txt"
         const val UPDATES_DIR = "updates"
         const val MAX_APK_BYTES = 300L * 1024L * 1024L

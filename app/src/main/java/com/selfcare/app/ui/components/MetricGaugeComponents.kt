@@ -45,8 +45,7 @@ import com.selfcare.app.domain.cv.HairQualitativeSummary
 import com.selfcare.app.domain.cv.MetricAssessment
 import com.selfcare.app.domain.cv.MetricStatusLevel
 import com.selfcare.app.ui.icons.AppIcons
-import com.selfcare.app.ui.theme.NeonGreen
-import com.selfcare.app.ui.theme.NeonWarning
+import com.selfcare.app.ui.theme.SelfCareThemeTokens
 import java.util.Locale
 
 @Composable
@@ -179,7 +178,7 @@ fun BentoMetricTile(
 fun NeonSparklineChart(
     values: List<Float>,
     modifier: Modifier = Modifier,
-    lineColor: Color = NeonGreen
+    lineColor: Color = MaterialTheme.colorScheme.primary
 ) {
     val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
     Canvas(
@@ -262,9 +261,9 @@ fun NeonSparklineChart(
 
 @Composable
 fun statusLevelColor(level: MetricStatusLevel): Color = when (level) {
-    MetricStatusLevel.OPTIMAL -> NeonGreen
-    MetricStatusLevel.GOOD -> Color(0xFFA3E635) // Lime / yellow-green distinct from Optimal NeonGreen
-    MetricStatusLevel.MODERATE -> NeonWarning
+    MetricStatusLevel.OPTIMAL -> SelfCareThemeTokens.colors.healthy
+    MetricStatusLevel.GOOD -> MaterialTheme.colorScheme.secondary
+    MetricStatusLevel.MODERATE -> SelfCareThemeTokens.colors.warning
     MetricStatusLevel.HIGH -> MaterialTheme.colorScheme.error
 }
 
@@ -471,7 +470,7 @@ fun HairHealthAnalysisCard(
                         stringResource(R.string.hair_growth_fresh, growthPercent.coerceAtLeast(0f))
                     },
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (due) NeonWarning else MaterialTheme.colorScheme.primary
+                    color = if (due) SelfCareThemeTokens.colors.warning else MaterialTheme.colorScheme.primary
                 )
             }
 

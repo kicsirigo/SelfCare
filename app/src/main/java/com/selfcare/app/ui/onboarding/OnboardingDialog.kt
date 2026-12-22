@@ -81,25 +81,18 @@ fun OnboardingDialog(
                 tipRes = R.string.onboarding_p2_tip
             ),
             OnboardingPage(
-                icon = AppIcons.WaterDrop,
+                icon = AppIcons.Face,
                 badgeRes = R.string.onboarding_p3_badge,
                 titleRes = R.string.onboarding_p3_title,
                 bodyRes = R.string.onboarding_p3_body,
                 tipRes = R.string.onboarding_p3_tip
             ),
             OnboardingPage(
-                icon = AppIcons.Face,
+                icon = AppIcons.Sparkle,
                 badgeRes = R.string.onboarding_p4_badge,
                 titleRes = R.string.onboarding_p4_title,
                 bodyRes = R.string.onboarding_p4_body,
-                tipRes = R.string.onboarding_p4_tip
-            ),
-            OnboardingPage(
-                icon = AppIcons.Sparkle,
-                badgeRes = R.string.onboarding_p5_badge,
-                titleRes = R.string.onboarding_p5_title,
-                bodyRes = R.string.onboarding_p5_body,
-                tipRes = R.string.onboarding_p5_tip,
+                tipRes = R.string.onboarding_p4_tip,
                 showGroqGuideAction = true
             )
         )

@@ -11,12 +11,11 @@ import com.selfcare.app.data.ml.OnnxSkinSignalsAnalyzer
 import com.selfcare.app.data.remote.AppUpdateManager
 import com.selfcare.app.data.remote.GroqVisionProductClient
 import com.selfcare.app.data.remote.OpenBeautyFactsClient
-import com.selfcare.app.data.remote.OpenFoodFactsNutritionClient
 import com.selfcare.app.data.remote.ProductVisionClient
 import com.selfcare.app.data.repository.BackupRepository
 import com.selfcare.app.data.repository.FaceCheckInRepository
+import com.selfcare.app.data.repository.HydrationRepository
 import com.selfcare.app.data.repository.HygieneRepository
-import com.selfcare.app.data.repository.NutritionRepository
 import com.selfcare.app.data.repository.ProductRepository
 import com.selfcare.app.data.repository.RoutineRepository
 import com.selfcare.app.domain.cv.HaircutTracker
@@ -136,29 +135,9 @@ open class AppContainer(
         )
     }
 
-    open val openFoodFactsNutritionClient: OpenFoodFactsNutritionClient by lazy {
-        OpenFoodFactsNutritionClient(
-            okHttpClient = sharedOkHttpClient.newBuilder()
-                .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(14, java.util.concurrent.TimeUnit.SECONDS)
-                .build()
-        )
-    }
-
-    open val usdaFoodDataClient: com.selfcare.app.data.remote.UsdaFoodDataClient by lazy {
-        com.selfcare.app.data.remote.UsdaFoodDataClient(
-            okHttpClient = sharedOkHttpClient.newBuilder()
-                .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(14, java.util.concurrent.TimeUnit.SECONDS)
-                .build()
-        )
-    }
-
-    open val nutritionRepository: NutritionRepository by lazy {
-        NutritionRepository(
-            nutritionDao = database.nutritionDao(),
-            openFoodFactsClient = openFoodFactsNutritionClient,
-            usdaClient = usdaFoodDataClient,
+    open val hydrationRepository: HydrationRepository by lazy {
+        HydrationRepository(
+            hydrationDao = database.hydrationDao(),
             clock = clock
         )
     }

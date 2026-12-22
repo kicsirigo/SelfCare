@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelProvider
 import com.selfcare.app.MainActivity
 import com.selfcare.app.data.repository.RoutineRepository
+import com.selfcare.app.domain.cv.BlemishZoneCounts
 import com.selfcare.app.domain.inci.InciConflictDetector
 import com.selfcare.app.ui.checkin.CheckInViewModel
 import com.selfcare.app.ui.routine.RoutineViewModel
@@ -42,6 +44,16 @@ class Tier1FeatureCoverageTest {
 
     @get:Rule
     val ruleChain: RuleChain = RuleChain.outerRule(e2eRule).around(composeRule)
+
+    @Test
+    fun bottomNavigation_displaysExactlyFourTabsWithoutNutrition() {
+        composeRule.waitUntilTagExists("nav_routine")
+        composeRule.onNodeWithTag("nav_routine").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_shelf").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_checkin").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_trends").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithTag("nav_nutrition", useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
 
     @Test
     fun morningAndEveningRoutine_oneTapLoggingAndProductSkipOverride() {
@@ -174,7 +186,9 @@ class Tier1FeatureCoverageTest {
             skinRednessIndex = 0.30f,
             skinTextureVariance = 18.0f,
             lipDrynessScore = 0.35f,
-            hairToFaceRatio = 0.42f
+            hairToFaceRatio = 0.42f,
+            tZoneShineScore = 0.38f,
+            blemishZoneCounts = BlemishZoneCounts(forehead = 1, leftCheek = 1, rightCheek = 0, chin = 1)
         )
 
         composeRule.onNodeWithTag("nav_checkin").performClick()
@@ -188,6 +202,8 @@ class Tier1FeatureCoverageTest {
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             e2eRule.fakeFaceAnalyzer.callCount >= 2
         }
+        composeRule.waitUntilTagExists("checkin_blemish_zones_card")
+        composeRule.onNodeWithTag("checkin_blemish_zones_card").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithTag("nav_trends").performClick()
         composeRule.waitUntilTagExists("trends_7d_baseline")
@@ -199,6 +215,10 @@ class Tier1FeatureCoverageTest {
         composeRule.onNodeWithTag("trends_metric_card_redness").assertIsDisplayed()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("trends_metric_card_texture"))
         composeRule.onNodeWithTag("trends_metric_card_texture").assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("trends_metric_card_tzone_shine"))
+        composeRule.onNodeWithTag("trends_metric_card_tzone_shine").assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("trends_blemish_zones_card"))
+        composeRule.onNodeWithTag("trends_blemish_zones_card").assertIsDisplayed()
     }
 
     @Test

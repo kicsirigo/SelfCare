@@ -8,8 +8,9 @@ import com.selfcare.app.data.remote.AiCoachChatMessage
 import com.selfcare.app.data.remote.AiCoachChatResult
 import com.selfcare.app.data.remote.ProductVisionClient
 import com.selfcare.app.data.repository.FaceCheckInRepository
-import com.selfcare.app.data.repository.NutritionRepository
+import com.selfcare.app.data.repository.HydrationRepository
 import com.selfcare.app.data.repository.ProductRepository
+import com.selfcare.app.data.repository.RoutineRepository
 import com.selfcare.app.domain.ai.AiChatContextScope
 import com.selfcare.app.domain.ai.AppDataContextBuilder
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,8 @@ data class AiCoachUiState(
 )
 
 class AiCoachViewModel(
-    private val nutritionRepository: NutritionRepository,
+    private val routineRepository: RoutineRepository,
+    private val hydrationRepository: HydrationRepository,
     private val productRepository: ProductRepository,
     private val faceCheckInRepository: FaceCheckInRepository,
     private val settingsRepository: SettingsRepository,
@@ -39,20 +41,22 @@ class AiCoachViewModel(
     private val _uiState = MutableStateFlow(AiCoachUiState())
     val uiState: StateFlow<AiCoachUiState> = _uiState.asStateFlow()
 
-    fun toggleNutritionScope() {
-        _uiState.update { it.copy(scope = it.scope.copy(includeNutrition = !it.scope.includeNutrition)) }
+    fun toggleRoutineHydrationScope() {
+        _uiState.update {
+            it.copy(scope = it.scope.copy(includeRoutineHydration = !it.scope.includeRoutineHydration))
+        }
     }
 
-    fun toggleFitnessScope() {
-        _uiState.update { it.copy(scope = it.scope.copy(includeFitnessWeight = !it.scope.includeFitnessWeight)) }
+    fun toggleShelfInciScope() {
+        _uiState.update {
+            it.copy(scope = it.scope.copy(includeShelfInci = !it.scope.includeShelfInci))
+        }
     }
 
-    fun toggleShelfScope() {
-        _uiState.update { it.copy(scope = it.scope.copy(includeRoutineShelf = !it.scope.includeRoutineShelf)) }
-    }
-
-    fun toggleFaceScope() {
-        _uiState.update { it.copy(scope = it.scope.copy(includeFaceTrends = !it.scope.includeFaceTrends)) }
+    fun toggleFaceTrendsScope() {
+        _uiState.update {
+            it.copy(scope = it.scope.copy(includeFaceTrends = !it.scope.includeFaceTrends))
+        }
     }
 
     fun clearConversation() {
@@ -121,46 +125,44 @@ class AiCoachViewModel(
 
     private suspend fun buildCurrentContext(scope: AiChatContextScope): String {
         val settings = settingsRepository.settings.first()
-        val today = nutritionRepository.todayEpochDay()
-        val todayMeals = if (scope.includeNutrition) {
-            nutritionRepository.observeMealsForDay(today).first()
-        } else emptyList()
-        val recentMeals = if (scope.includeNutrition) {
-            nutritionRepository.observeRecentMeals(120).first()
-        } else emptyList()
-        val todayWater = if (scope.includeNutrition) {
-            nutritionRepository.observeWaterForDay(today).first()
-        } else emptyList()
-        val todayActivities = if (scope.includeFitnessWeight) {
-            nutritionRepository.observeActivitiesForDay(today).first()
-        } else emptyList()
-        val weights = if (scope.includeFitnessWeight) {
-            nutritionRepository.observeAllWeights().first()
-        } else emptyList()
-        val products = if (scope.includeRoutineShelf) {
+        val today = routineRepository.currentEpochDay()
+        val routineLogs = if (scope.includeRoutineHydration) {
+            routineRepository.observeAllLogs().first()
+        } else {
+            emptyList()
+        }
+        val todayWaterMl = if (scope.includeRoutineHydration) {
+            hydrationRepository.observeWaterForDay(today).first().sumOf { it.amountMl }
+        } else {
+            0
+        }
+        val products = if (scope.includeShelfInci) {
             productRepository.observeAllProducts().first()
-        } else emptyList()
+        } else {
+            emptyList()
+        }
         val checkIns = if (scope.includeFaceTrends) {
-            faceCheckInRepository.observeRecentCheckIns(limit = 5).first()
-        } else emptyList()
+            faceCheckInRepository.observeRecentCheckIns(limit = 10).first()
+        } else {
+            emptyList()
+        }
 
         return AppDataContextBuilder.buildContext(
             scope = scope,
             settings = settings,
             todayEpochDay = today,
-            todayMeals = todayMeals,
-            recentMeals7d = recentMeals,
-            todayWater = todayWater,
-            todayActivities = todayActivities,
-            weights = weights,
-            shelfProducts = products,
-            recentCheckIns = checkIns
+            routineLogs = routineLogs,
+            todayWaterMl = todayWaterMl,
+            waterTargetMl = settings.dailyWaterTargetMl,
+            products = products,
+            checkIns = checkIns
         )
     }
 
     companion object {
         fun factory(
-            nutritionRepository: NutritionRepository,
+            routineRepository: RoutineRepository,
+            hydrationRepository: HydrationRepository,
             productRepository: ProductRepository,
             faceCheckInRepository: FaceCheckInRepository,
             settingsRepository: SettingsRepository,
@@ -169,7 +171,8 @@ class AiCoachViewModel(
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 return AiCoachViewModel(
-                    nutritionRepository = nutritionRepository,
+                    routineRepository = routineRepository,
+                    hydrationRepository = hydrationRepository,
                     productRepository = productRepository,
                     faceCheckInRepository = faceCheckInRepository,
                     settingsRepository = settingsRepository,

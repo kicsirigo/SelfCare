@@ -62,7 +62,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import com.selfcare.app.ui.components.BreathingNeonHalo
 import com.selfcare.app.ui.components.ExpressiveMotion
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -78,8 +77,6 @@ import com.selfcare.app.ui.coach.AiCoachChatSheet
 import com.selfcare.app.ui.coach.AiCoachViewModel
 import com.selfcare.app.ui.icons.AppIcons
 import com.selfcare.app.ui.localization.LocaleHelper
-import com.selfcare.app.ui.nutrition.NutritionScreen
-import com.selfcare.app.ui.nutrition.NutritionViewModel
 import com.selfcare.app.ui.onboarding.OnboardingDialog
 import com.selfcare.app.ui.routine.RoutineScreen
 import com.selfcare.app.ui.routine.RoutineViewModel
@@ -99,7 +96,6 @@ enum class AppDestination(
     val icon: ImageVector
 ) {
     ROUTINE("nav_routine", R.string.nav_routine, AppIcons.Sun),
-    NUTRITION("nav_nutrition", R.string.nav_nutrition, AppIcons.Habit),
     SHELF("nav_shelf", R.string.nav_shelf, AppIcons.Bottle),
     CHECKIN("nav_checkin", R.string.nav_checkin, AppIcons.Face),
     TRENDS("nav_trends", R.string.nav_trends, AppIcons.Chart),
@@ -289,7 +285,6 @@ private fun SelfCareScaffold(
     val bottomDestinations = remember {
         listOf(
             AppDestination.ROUTINE,
-            AppDestination.NUTRITION,
             AppDestination.CHECKIN,
             AppDestination.SHELF,
             AppDestination.TRENDS
@@ -299,18 +294,10 @@ private fun SelfCareScaffold(
     val routineViewModel: RoutineViewModel = viewModel(
         factory = RoutineViewModel.factory(
             routineRepository = container.routineRepository,
-            nutritionRepository = container.nutritionRepository,
+            hydrationRepository = container.hydrationRepository,
             hygieneRepository = container.hygieneRepository,
             settingsRepository = container.settingsRepository,
             productRepository = container.productRepository
-        )
-    )
-    val nutritionViewModel: NutritionViewModel = viewModel(
-        factory = NutritionViewModel.factory(
-            nutritionRepository = container.nutritionRepository,
-            settingsRepository = container.settingsRepository,
-            barcodeScanner = container.barcodeScanner,
-            visionClient = container.productVisionClient
         )
     )
     val settingsViewModel: SettingsViewModel = viewModel(
@@ -345,13 +332,13 @@ private fun SelfCareScaffold(
     val trendsViewModel: TrendsViewModel = viewModel(
         factory = TrendsViewModel.factory(
             faceCheckInRepository = container.faceCheckInRepository,
-            nutritionRepository = container.nutritionRepository,
             settingsRepository = container.settingsRepository
         )
     )
     val aiCoachViewModel: AiCoachViewModel = viewModel(
         factory = AiCoachViewModel.factory(
-            nutritionRepository = container.nutritionRepository,
+            routineRepository = container.routineRepository,
+            hydrationRepository = container.hydrationRepository,
             productRepository = container.productRepository,
             faceCheckInRepository = container.faceCheckInRepository,
             settingsRepository = container.settingsRepository,
@@ -649,7 +636,6 @@ private fun SelfCareScaffold(
             ) { targetDestination ->
                 when (targetDestination) {
                     AppDestination.ROUTINE -> RoutineScreen(viewModel = routineViewModel)
-                    AppDestination.NUTRITION -> NutritionScreen(viewModel = nutritionViewModel)
                     AppDestination.SHELF -> ShelfScreen(viewModel = shelfViewModel)
                     AppDestination.CHECKIN -> CheckInScreen(viewModel = checkInViewModel)
                     AppDestination.TRENDS -> TrendsScreen(viewModel = trendsViewModel)

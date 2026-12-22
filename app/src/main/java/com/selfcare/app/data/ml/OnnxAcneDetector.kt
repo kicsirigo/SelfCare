@@ -5,6 +5,7 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Rect
 import com.selfcare.app.BuildConfig
 import com.selfcare.app.domain.cv.BlemishMetrics
 import com.selfcare.app.domain.cv.PixelRect
@@ -25,6 +26,8 @@ class OnnxAcneDetector(private val context: Context) {
 
     @Volatile
     private var initAttempted: Boolean = false
+
+    fun warmUp(): Boolean = ensureSession() != null
 
     private fun ensureSession(): OrtSession? {
         session?.let { return it }
@@ -63,27 +66,58 @@ class OnnxAcneDetector(private val context: Context) {
                     }
                 }
                 val env = OrtEnvironment.getEnvironment()
-                val opts = OrtSession.SessionOptions().apply {
-                    setIntraOpNumThreads(2)
+                val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+                val xnnpackSession = runCatching {
+                    OrtSession.SessionOptions().use { xnnOpts ->
+                        xnnOpts.setIntraOpNumThreads(threads)
+                        xnnOpts.addXnnpack(emptyMap())
+                        env.createSession(modelFile.absolutePath, xnnOpts)
+                    }
+                }.getOrNull()
+                val created = xnnpackSession ?: OrtSession.SessionOptions().use { cpuOpts ->
+                    cpuOpts.setIntraOpNumThreads(threads)
+                    env.createSession(modelFile.absolutePath, cpuOpts)
                 }
-                env.createSession(modelFile.absolutePath, opts).also { created ->
-                    session = created
-                }
+                created.also { session = it }
             }.getOrNull()
         }
     }
 
-    fun detectOnFace(bitmap: Bitmap, faceRect: PixelRect): BlemishMetrics? {
+    fun cropRectForFace(faceRect: PixelRect, imageWidth: Int, imageHeight: Int): PixelRect {
+        val padX = (faceRect.width * 0.08f).roundToInt()
+        val padY = (faceRect.height * 0.08f).roundToInt()
+        return PixelRect(
+            left = faceRect.left - padX,
+            top = faceRect.top - padY,
+            right = faceRect.right + padX,
+            bottom = faceRect.bottom + padY
+        ).clampTo(imageWidth, imageHeight)
+    }
+
+    fun detectOnFace(
+        bitmap: Bitmap,
+        faceRect: Rect,
+        eyeLineYNorm: Float = 0.40f,
+        mouthLineYNorm: Float = 0.70f,
+        midlineXNorm: Float = 0.50f
+    ): BlemishMetrics? = detectOnFace(
+        bitmap = bitmap,
+        faceRect = PixelRect(faceRect.left, faceRect.top, faceRect.right, faceRect.bottom),
+        eyeLineYNorm = eyeLineYNorm,
+        mouthLineYNorm = mouthLineYNorm,
+        midlineXNorm = midlineXNorm
+    )
+
+    fun detectOnFace(
+        bitmap: Bitmap,
+        faceRect: PixelRect,
+        eyeLineYNorm: Float = 0.40f,
+        mouthLineYNorm: Float = 0.70f,
+        midlineXNorm: Float = 0.50f
+    ): BlemishMetrics? {
         val ortSession = ensureSession() ?: return null
         return runCatching {
-            val padX = (faceRect.width * 0.08f).roundToInt()
-            val padY = (faceRect.height * 0.08f).roundToInt()
-            val cropRect = PixelRect(
-                left = faceRect.left - padX,
-                top = faceRect.top - padY,
-                right = faceRect.right + padX,
-                bottom = faceRect.bottom + padY
-            ).clampTo(bitmap.width, bitmap.height)
+            val cropRect = cropRectForFace(faceRect, bitmap.width, bitmap.height)
             if (cropRect.width < 16 || cropRect.height < 16) return null
 
             val cropped = Bitmap.createBitmap(
@@ -119,7 +153,13 @@ class OnnxAcneDetector(private val context: Context) {
                     @Suppress("UNCHECKED_CAST")
                     val batch = raw as? Array<Array<FloatArray>> ?: return null
                     if (batch.isEmpty()) return null
-                    YoloBlemishPostProcessor.decode(batch[0])
+                    YoloBlemishPostProcessor.decode(
+                        output = batch[0],
+                        inputSize = INPUT_SIZE.toFloat(),
+                        eyeLineYNorm = eyeLineYNorm,
+                        mouthLineYNorm = mouthLineYNorm,
+                        midlineXNorm = midlineXNorm
+                    )
                 }
             }
         }.getOrNull()

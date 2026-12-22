@@ -68,6 +68,13 @@ data class PersonalTrendsSummary(
         rolling30DayAvg = null,
         deltaFrom30DayAvg = null,
         direction = TrendDirection.INSUFFICIENT_DATA
+    ),
+    val tZoneShineTrend: MetricBaselineTrend = MetricBaselineTrend(
+        latestValue = null,
+        rolling7DayAvg = null,
+        rolling30DayAvg = null,
+        deltaFrom30DayAvg = null,
+        direction = TrendDirection.INSUFFICIENT_DATA
     )
 )
 
@@ -178,7 +185,9 @@ class FaceCheckInRepository(
             notes = notes.trim(),
             blemishScore = analysis.blemishScore,
             blemishCount = analysis.blemishCount,
-            stubbleScore = analysis.stubbleScore
+            stubbleScore = analysis.stubbleScore,
+            tZoneShineScore = analysis.tZoneShineScore,
+            blemishZonesJson = analysis.blemishZoneCounts.toJson()
         )
         val insertedId = faceCheckInDao.insert(entity)
         val persisted = faceCheckInDao.getById(insertedId) ?: entity.copy(id = insertedId)
@@ -279,6 +288,14 @@ class FaceCheckInRepository(
             deadband = 0.02f,
             lowerIsBetter = false
         )
+        val tZoneShineTrend = buildMetricTrend(
+            sortedDesc = sortedDesc,
+            last7d = last7d,
+            last30d = last30d,
+            selector = { it.tZoneShineScore },
+            deadband = 0.04f,
+            lowerIsBetter = true
+        )
 
         val adherenceCorrelation = computeAdherenceCorrelation(
             last30dCheckIns = last30d,
@@ -298,7 +315,8 @@ class FaceCheckInRepository(
             lipDrynessTrend = lipDrynessTrend,
             hairToFaceTrend = hairToFaceTrend,
             adherenceCorrelation = adherenceCorrelation,
-            blemishTrend = blemishTrend
+            blemishTrend = blemishTrend,
+            tZoneShineTrend = tZoneShineTrend
         )
     }
 

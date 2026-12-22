@@ -335,7 +335,7 @@ class OpenBeautyFactsClient(
         const val MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024
         const val OPEN_FOOD_FACTS_BASE_URL = "https://world.openfoodfacts.org"
         const val WIKIMEDIA_COMMONS_API = "https://commons.wikimedia.org/w/api.php"
-        const val USER_AGENT = "SelfCare-Android/2.4.0 (+https://github.com/kicsirigo/SelfCare)"
+        const val USER_AGENT = "Sera-Android/4.0.0 (+https://github.com/kicsirigo/SelfCare)"
         private val BARCODE_PATH_REGEX = Regex("^[0-9]{4,18}$")
 
         private val DOSAGE_OR_PACK_REGEX = Regex(

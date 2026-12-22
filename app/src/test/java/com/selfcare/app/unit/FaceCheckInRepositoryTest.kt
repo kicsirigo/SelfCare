@@ -14,6 +14,7 @@ import com.selfcare.app.data.repository.FaceCheckInRepository
 import com.selfcare.app.data.repository.HygieneRepository
 import com.selfcare.app.data.repository.RoutineRepository
 import com.selfcare.app.data.repository.TrendDirection
+import com.selfcare.app.domain.cv.BlemishZoneCounts
 import com.selfcare.app.domain.cv.HaircutTracker
 import com.selfcare.app.domain.ml.FaceAnalysisResult
 import com.selfcare.app.domain.ml.FaceAnalyzer
@@ -139,7 +140,9 @@ class FaceCheckInRepositoryTest {
                     skinTextureVariance = 10f,
                     lipDrynessScore = 0.50f,
                     hairToFaceRatio = 0.35f,
-                    lightingQualityScore = 0.90f
+                    lightingQualityScore = 0.90f,
+                    tZoneShineScore = 0.62f,
+                    blemishZonesJson = """{"FOREHEAD":2,"LEFT_CHEEK":1,"RIGHT_CHEEK":1,"CHIN":0}"""
                 )
             )
         }
@@ -181,7 +184,9 @@ class FaceCheckInRepositoryTest {
                     skinTextureVariance = 4f,
                     lipDrynessScore = 0.15f,
                     hairToFaceRatio = 0.40f,
-                    lightingQualityScore = 0.92f
+                    lightingQualityScore = 0.92f,
+                    tZoneShineScore = 0.22f,
+                    blemishZonesJson = """{"FOREHEAD":1,"LEFT_CHEEK":0,"RIGHT_CHEEK":0,"CHIN":0}"""
                 )
             )
         }
@@ -198,6 +203,9 @@ class FaceCheckInRepositoryTest {
         assertEquals(TrendDirection.BETTER, summary.underEyeTrend.direction)
         assertEquals(TrendDirection.BETTER, summary.lipDrynessTrend.direction)
         assertEquals(TrendDirection.BETTER, summary.textureTrend.direction)
+        assertEquals(0.22f, summary.tZoneShineTrend.rolling7DayAvg ?: -1f, 0.001f)
+        assertEquals(0.42f, summary.tZoneShineTrend.rolling30DayAvg ?: -1f, 0.001f)
+        assertEquals(TrendDirection.BETTER, summary.tZoneShineTrend.direction)
 
         assertEquals(
             FaceCheckInRepository.INSIGHT_BETTER_ON_ADHERENT_DAYS,
@@ -206,6 +214,16 @@ class FaceCheckInRepositoryTest {
         assertEquals(0.15f, summary.adherenceCorrelation.highAdherenceAvgRedness ?: -1f, 0.001f)
         assertEquals(0.45f, summary.adherenceCorrelation.lowAdherenceAvgRedness ?: -1f, 0.001f)
         assertEquals(4, summary.adherenceCorrelation.pairedDaysCount)
+    }
+
+    @Test
+    fun performCheckInPersistsTZoneShineScoreAndBlemishZonesJson() = runTest {
+        val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+        val result = repository.performCheckIn(bitmap, notes = "Zone test")
+
+        assertEquals(0.37f, result.checkIn.tZoneShineScore, 0.001f)
+        val parsedZones = BlemishZoneCounts.fromJson(result.checkIn.blemishZonesJson)
+        assertEquals(BlemishZoneCounts(forehead = 1, leftCheek = 2, rightCheek = 0, chin = 1), parsedZones)
     }
 
     private class FakeFaceAnalyzer : FaceAnalyzer {
@@ -217,7 +235,11 @@ class FaceCheckInRepositoryTest {
             hairToFaceRatio = 0.42f,
             lightingQualityScore = 0.90f,
             isLightingAcceptable = true,
-            lightingWarningReason = null
+            lightingWarningReason = null,
+            tZoneShineScore = 0.37f,
+            blemishZoneCounts = BlemishZoneCounts(forehead = 1, leftCheek = 2, rightCheek = 0, chin = 1),
+            blemishCount = 4,
+            blemishScore = 0.28f
         )
     }
 }

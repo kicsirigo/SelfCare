@@ -49,11 +49,6 @@ data class HairDetailedMetrics(
     val templeSymmetryScore: Float
 )
 
-data class BlemishMetrics(
-    val blemishScore: Float,
-    val estimatedSpotCount: Int
-)
-
 /**
  * Pure-Kotlin computer vision metric calculators operating on ARGB pixel buffers,
  * ROI rectangles, and foreground masks so JVM unit tests run without native Bitmaps.
@@ -115,34 +110,55 @@ object FaceMetricCalculator {
     }
 
     /**
-     * Computes mean CIELAB color inside [roi], or null when [roi] has no valid pixels.
+     * Computes mean CIELAB color inside [roi], excluding specular glare pixels when at least 15%
+     * non-glare pixels remain (falling back to the full ROI otherwise). Returns null when empty.
      */
     fun meanLab(pixels: IntArray, width: Int, height: Int, roi: PixelRect): LabColor? {
         if (width <= 0 || height <= 0 || pixels.size < width * height) return null
         val clamped = roi.clampTo(width, height)
         if (clamped.isEmpty) return null
 
-        var sumL = 0.0
-        var sumA = 0.0
-        var sumB = 0.0
-        var count = 0
+        var nonGlareL = 0.0
+        var nonGlareA = 0.0
+        var nonGlareB = 0.0
+        var nonGlareCount = 0
+
+        var allL = 0.0
+        var allA = 0.0
+        var allB = 0.0
+        var allCount = 0
 
         for (y in clamped.top until clamped.bottom) {
             val rowOffset = y * width
             for (x in clamped.left until clamped.right) {
                 val lab = rgbToLab(pixels[rowOffset + x])
-                sumL += lab.l
-                sumA += lab.a
-                sumB += lab.b
-                count++
+                allL += lab.l
+                allA += lab.a
+                allB += lab.b
+                allCount++
+                if (!ImageNormalizer.isSpecularGlare(lab)) {
+                    nonGlareL += lab.l
+                    nonGlareA += lab.a
+                    nonGlareB += lab.b
+                    nonGlareCount++
+                }
             }
         }
-        if (count == 0) return null
-        return LabColor(
-            l = (sumL / count).toFloat(),
-            a = (sumA / count).toFloat(),
-            b = (sumB / count).toFloat()
-        )
+        if (allCount == 0) return null
+        val useUnmasked = nonGlareCount > 0 && nonGlareCount.toFloat() / allCount >= MIN_NON_GLARE_FRACTION
+        return if (useUnmasked) {
+            LabColor(
+                l = (nonGlareL / nonGlareCount).toFloat(),
+                a = (nonGlareA / nonGlareCount).toFloat(),
+                b = (nonGlareB / nonGlareCount).toFloat()
+            )
+        } else {
+            LabColor(
+                l = (allL / allCount).toFloat(),
+                a = (allA / allCount).toFloat(),
+                b = (allB / allCount).toFloat()
+            )
+        }
     }
 
     /**
@@ -165,7 +181,8 @@ object FaceMetricCalculator {
     }
 
     /**
-     * Erythema / skin redness index (0f..1f) derived from positive CIELAB a* across cheek and forehead ROIs.
+     * Erythema / skin redness index (0f..1f) derived from positive CIELAB a* across cheek and forehead ROIs,
+     * excluding specular glare pixels unless fewer than 15% non-glare pixels remain.
      */
     fun computeSkinRednessIndex(
         pixels: IntArray,
@@ -175,8 +192,10 @@ object FaceMetricCalculator {
     ): Float {
         if (width <= 0 || height <= 0 || pixels.size < width * height || skinRois.isEmpty()) return 0f
 
-        var sumA = 0.0
-        var count = 0
+        var nonGlareSumA = 0.0
+        var nonGlareCount = 0
+        var allSumA = 0.0
+        var allCount = 0
         for (roi in skinRois) {
             val clamped = roi.clampTo(width, height)
             if (clamped.isEmpty) continue
@@ -184,20 +203,29 @@ object FaceMetricCalculator {
                 val rowOffset = y * width
                 for (x in clamped.left until clamped.right) {
                     val lab = rgbToLab(pixels[rowOffset + x])
-                    sumA += lab.a.toDouble()
-                    count++
+                    allSumA += lab.a.toDouble()
+                    allCount++
+                    if (!ImageNormalizer.isSpecularGlare(lab)) {
+                        nonGlareSumA += lab.a.toDouble()
+                        nonGlareCount++
+                    }
                 }
             }
         }
-        if (count == 0) return 0f
-        val meanA = (sumA / count).toFloat()
+        if (allCount == 0) return 0f
+        val meanA = if (nonGlareCount > 0 && nonGlareCount.toFloat() / allCount >= MIN_NON_GLARE_FRACTION) {
+            (nonGlareSumA / nonGlareCount).toFloat()
+        } else {
+            (allSumA / allCount).toFloat()
+        }
         return (meanA.coerceAtLeast(0f) / REDNESS_LAB_A_MAX).coerceIn(0f, 1f)
     }
 
     /**
      * Local spatial skin texture variance across cheek and forehead ROIs.
      * Uses high-pass residual (center luminance minus 4-neighbor local mean) so smooth
-     * illumination gradients do not inflate skin texture readings.
+     * illumination gradients do not inflate skin texture readings, while excluding specular glare
+     * pixels unless fewer than 15% non-glare samples remain.
      */
     fun computeSkinTextureVariance(
         pixels: IntArray,
@@ -207,8 +235,10 @@ object FaceMetricCalculator {
     ): Float {
         if (width <= 0 || height <= 0 || pixels.size < width * height || skinRois.isEmpty()) return 0f
 
-        var sumSqResidual = 0.0
-        var residualCount = 0
+        var nonGlareSumSq = 0.0
+        var nonGlareCount = 0
+        var allSumSq = 0.0
+        var allCount = 0
 
         for (roi in skinRois) {
             val clamped = roi.clampTo(width, height)
@@ -217,46 +247,125 @@ object FaceMetricCalculator {
             if (clamped.width >= 3 && clamped.height >= 3) {
                 for (y in (clamped.top + 1) until (clamped.bottom - 1)) {
                     val rowOffset = y * width
+                    val upOffset = (y - 1) * width
+                    val downOffset = (y + 1) * width
                     for (x in (clamped.left + 1) until (clamped.right - 1)) {
-                        val center = luminance100(pixels[rowOffset + x])
+                        val centerPx = pixels[rowOffset + x]
+                        val leftPx = pixels[rowOffset + x - 1]
+                        val rightPx = pixels[rowOffset + x + 1]
+                        val upPx = pixels[upOffset + x]
+                        val downPx = pixels[downOffset + x]
+
+                        val center = luminance100(centerPx)
                         val localMean = (
-                            luminance100(pixels[rowOffset + x - 1]) +
-                                luminance100(pixels[rowOffset + x + 1]) +
-                                luminance100(pixels[(y - 1) * width + x]) +
-                                luminance100(pixels[(y + 1) * width + x])
+                            luminance100(leftPx) +
+                                luminance100(rightPx) +
+                                luminance100(upPx) +
+                                luminance100(downPx)
                             ) * 0.25f
                         val diff = center - localMean
-                        sumSqResidual += (diff * diff).toDouble()
-                        residualCount++
+                        val sq = (diff * diff).toDouble()
+                        allSumSq += sq
+                        allCount++
+
+                        val hasGlare = ImageNormalizer.isSpecularGlare(centerPx) ||
+                            ImageNormalizer.isSpecularGlare(leftPx) ||
+                            ImageNormalizer.isSpecularGlare(rightPx) ||
+                            ImageNormalizer.isSpecularGlare(upPx) ||
+                            ImageNormalizer.isSpecularGlare(downPx)
+                        if (!hasGlare) {
+                            nonGlareSumSq += sq
+                            nonGlareCount++
+                        }
                     }
                 }
             } else {
                 // Fallback for very small ROIs: variance around ROI mean luminance
                 var sum = 0.0
                 var n = 0
+                var ngSum = 0.0
+                var ngN = 0
                 for (y in clamped.top until clamped.bottom) {
                     val rowOffset = y * width
                     for (x in clamped.left until clamped.right) {
-                        sum += luminance100(pixels[rowOffset + x])
+                        val px = pixels[rowOffset + x]
+                        val lum = luminance100(px)
+                        sum += lum
                         n++
+                        if (!ImageNormalizer.isSpecularGlare(px)) {
+                            ngSum += lum
+                            ngN++
+                        }
                     }
                 }
                 if (n > 1) {
                     val mean = (sum / n).toFloat()
+                    val ngMean = if (ngN > 1) (ngSum / ngN).toFloat() else mean
                     for (y in clamped.top until clamped.bottom) {
                         val rowOffset = y * width
                         for (x in clamped.left until clamped.right) {
-                            val diff = luminance100(pixels[rowOffset + x]) - mean
-                            sumSqResidual += (diff * diff).toDouble()
-                            residualCount++
+                            val px = pixels[rowOffset + x]
+                            val lum = luminance100(px)
+                            val diff = lum - mean
+                            allSumSq += (diff * diff).toDouble()
+                            allCount++
+                            if (ngN > 1 && !ImageNormalizer.isSpecularGlare(px)) {
+                                val ngDiff = lum - ngMean
+                                nonGlareSumSq += (ngDiff * ngDiff).toDouble()
+                                nonGlareCount++
+                            }
                         }
                     }
                 }
             }
         }
 
-        if (residualCount == 0) return 0f
-        return (sumSqResidual / residualCount).toFloat().coerceAtLeast(0f)
+        if (allCount == 0) return 0f
+        val variance = if (nonGlareCount > 0 && nonGlareCount.toFloat() / allCount >= MIN_NON_GLARE_FRACTION) {
+            (nonGlareSumSq / nonGlareCount).toFloat()
+        } else {
+            (allSumSq / allCount).toFloat()
+        }
+        return variance.coerceAtLeast(0f)
+    }
+
+    /**
+     * T-Zone shine / sebum glare score (0f..1f) comparing specular glare concentration and
+     * luminance lift in T-Zone ROIs (forehead + nose bridge) against cheek baseline ROIs.
+     */
+    fun computeTZoneShineScore(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        tZoneRois: List<PixelRect>,
+        cheekRois: List<PixelRect>
+    ): Float {
+        if (width <= 0 || height <= 0 || pixels.size < width * height || tZoneRois.isEmpty()) {
+            return 0f
+        }
+        val tZoneStats = collectShineStats(pixels, width, height, tZoneRois)
+        if (tZoneStats.totalCount == 0) return 0f
+
+        val tZoneGlare = tZoneStats.glareCount.toFloat() / tZoneStats.totalCount.toFloat()
+        val glareComponent = (tZoneGlare / T_ZONE_GLARE_SATURATION).coerceIn(0f, 1f)
+
+        val cheekStats = collectShineStats(pixels, width, height, cheekRois)
+        if (cheekStats.totalCount == 0) {
+            return glareComponent
+        }
+
+        val cheekGlare = cheekStats.glareCount.toFloat() / cheekStats.totalCount.toFloat()
+        val excessGlare = (tZoneGlare - cheekGlare * 0.5f).coerceAtLeast(0f)
+        val relativeGlareComponent = (excessGlare / T_ZONE_EXCESS_GLARE_SATURATION).coerceIn(0f, 1f)
+
+        val lumaLift = (tZoneStats.meanL - cheekStats.meanL - T_ZONE_LUMA_DEADBAND).coerceAtLeast(0f)
+        val lumaComponent = (lumaLift / T_ZONE_LUMA_RANGE).coerceIn(0f, 1f)
+
+        return (
+            0.45f * glareComponent +
+                0.35f * relativeGlareComponent +
+                0.20f * lumaComponent
+            ).coerceIn(0f, 1f)
     }
 
     /**
@@ -556,90 +665,9 @@ object FaceMetricCalculator {
         var severitySum = 0f
 
         for (rawRoi in skinRois) {
-            val roi = rawRoi.clampTo(width, height)
-            if (roi.isEmpty || roi.width < 6 || roi.height < 6) continue
-
-            val roiW = roi.width
-            val roiH = roi.height
-            val count = roiW * roiH
-            val aVals = FloatArray(count)
-            val lVals = FloatArray(count)
-
-            var sumA = 0.0
-            var sumL = 0.0
-            var idx = 0
-            for (y in roi.top until roi.bottom) {
-                val rowOffset = y * width
-                for (x in roi.left until roi.right) {
-                    val lab = rgbToLab(pixels[rowOffset + x])
-                    aVals[idx] = lab.a
-                    lVals[idx] = lab.l
-                    sumA += lab.a
-                    sumL += lab.l
-                    idx++
-                }
-            }
-            val meanA = (sumA / count).toFloat()
-            val meanL = (sumL / count).toFloat()
-
-            // Candidate inflamed/blemish mask: locally redder than surrounding skin OR localized dark mark
-            val mask = BooleanArray(count)
-            for (i in 0 until count) {
-                val deltaA = aVals[i] - meanA
-                val deltaL = lVals[i] - meanL
-                val isInflamedRedSpot = deltaA > 3.9f && deltaL < 4.0f
-                val isDarkBlemishMark = deltaL < -8.5f && deltaA > 1.5f
-                if (isInflamedRedSpot || isDarkBlemishMark) {
-                    mask[i] = true
-                }
-            }
-
-            // Connected-component BFS to count distinct localized blemish spots
-            val visited = BooleanArray(count)
-            val queue = IntArray(count)
-            val minSpotArea = maxOf(3, (count / 900).coerceAtLeast(3))
-            val maxSpotArea = maxOf(28, (count / 10).coerceAtMost(240))
-
-            for (start in 0 until count) {
-                if (!mask[start] || visited[start]) continue
-                var head = 0
-                var tail = 0
-                queue[tail++] = start
-                visited[start] = true
-                var area = 0
-                var peakDeltaA = 0f
-
-                while (head < tail) {
-                    val cur = queue[head++]
-                    area++
-                    val dA = aVals[cur] - meanA
-                    if (dA > peakDeltaA) peakDeltaA = dA
-
-                    val cx = cur % roiW
-                    val cy = cur / roiW
-                    if (cx > 0) {
-                        val n = cur - 1
-                        if (mask[n] && !visited[n]) { visited[n] = true; queue[tail++] = n }
-                    }
-                    if (cx + 1 < roiW) {
-                        val n = cur + 1
-                        if (mask[n] && !visited[n]) { visited[n] = true; queue[tail++] = n }
-                    }
-                    if (cy > 0) {
-                        val n = cur - roiW
-                        if (mask[n] && !visited[n]) { visited[n] = true; queue[tail++] = n }
-                    }
-                    if (cy + 1 < roiH) {
-                        val n = cur + roiW
-                        if (mask[n] && !visited[n]) { visited[n] = true; queue[tail++] = n }
-                    }
-                }
-
-                if (area in minSpotArea..maxSpotArea) {
-                    totalSpots++
-                    severitySum += (peakDeltaA / 11f).coerceIn(0.4f, 1.5f)
-                }
-            }
+            val roiResult = detectSpotsInRoi(pixels, width, height, rawRoi)
+            totalSpots += roiResult.spots.size
+            severitySum += roiResult.severitySum
         }
 
         val normalizedScore = (severitySum / 12f).coerceIn(0f, 1f)
@@ -647,6 +675,167 @@ object FaceMetricCalculator {
             blemishScore = normalizedScore,
             estimatedSpotCount = totalSpots
         )
+    }
+
+    /**
+     * Pure-Kotlin offline blemish estimator preserving 4-zone counts
+     * (forehead, left cheek, right cheek, chin) for CIELAB fallback mode.
+     */
+    fun computeBlemishMetricsByZone(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        zonedRois: List<Pair<FaceBlemishZone, PixelRect>>
+    ): BlemishMetrics {
+        if (width <= 0 || height <= 0 || pixels.size < width * height || zonedRois.isEmpty()) {
+            return BlemishMetrics(blemishScore = 0f, estimatedSpotCount = 0)
+        }
+
+        var totalSpots = 0
+        var severitySum = 0f
+        var forehead = 0
+        var leftCheek = 0
+        var rightCheek = 0
+        var chin = 0
+        val allSpots = ArrayList<BlemishSpot>()
+
+        for ((zone, rawRoi) in zonedRois) {
+            val roiResult = detectSpotsInRoi(pixels, width, height, rawRoi)
+            val count = roiResult.spots.size
+            totalSpots += count
+            severitySum += roiResult.severitySum
+            allSpots.addAll(roiResult.spots)
+            when (zone) {
+                FaceBlemishZone.FOREHEAD -> forehead += count
+                FaceBlemishZone.LEFT_CHEEK -> leftCheek += count
+                FaceBlemishZone.RIGHT_CHEEK -> rightCheek += count
+                FaceBlemishZone.CHIN -> chin += count
+            }
+        }
+
+        val normalizedScore = (severitySum / 12f).coerceIn(0f, 1f)
+        return BlemishMetrics(
+            blemishScore = normalizedScore,
+            estimatedSpotCount = totalSpots,
+            spots = allSpots,
+            zoneCounts = BlemishZoneCounts(
+                forehead = forehead,
+                leftCheek = leftCheek,
+                rightCheek = rightCheek,
+                chin = chin
+            )
+        )
+    }
+
+    private data class RoiSpotResult(
+        val spots: List<BlemishSpot>,
+        val severitySum: Float
+    )
+
+    private fun detectSpotsInRoi(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        rawRoi: PixelRect
+    ): RoiSpotResult {
+        val roi = rawRoi.clampTo(width, height)
+        if (roi.isEmpty || roi.width < 6 || roi.height < 6) {
+            return RoiSpotResult(emptyList(), 0f)
+        }
+
+        val roiW = roi.width
+        val roiH = roi.height
+        val count = roiW * roiH
+        val aVals = FloatArray(count)
+        val lVals = FloatArray(count)
+
+        var sumA = 0.0
+        var sumL = 0.0
+        var idx = 0
+        for (y in roi.top until roi.bottom) {
+            val rowOffset = y * width
+            for (x in roi.left until roi.right) {
+                val lab = rgbToLab(pixels[rowOffset + x])
+                aVals[idx] = lab.a
+                lVals[idx] = lab.l
+                sumA += lab.a
+                sumL += lab.l
+                idx++
+            }
+        }
+        val meanA = (sumA / count).toFloat()
+        val meanL = (sumL / count).toFloat()
+
+        // Candidate inflamed/blemish mask: locally redder than surrounding skin OR localized dark mark
+        val mask = BooleanArray(count)
+        for (i in 0 until count) {
+            val deltaA = aVals[i] - meanA
+            val deltaL = lVals[i] - meanL
+            val isInflamedRedSpot = deltaA > 3.9f && deltaL < 4.0f
+            val isDarkBlemishMark = deltaL < -8.5f && deltaA > 1.5f
+            if (isInflamedRedSpot || isDarkBlemishMark) {
+                mask[i] = true
+            }
+        }
+
+        // Connected-component BFS to count distinct localized blemish spots
+        val visited = BooleanArray(count)
+        val queue = IntArray(count)
+        val minSpotArea = maxOf(3, (count / 900).coerceAtLeast(3))
+        val maxSpotArea = maxOf(28, (count / 10).coerceAtMost(240))
+        val spots = ArrayList<BlemishSpot>()
+        var severitySum = 0f
+
+        for (start in 0 until count) {
+            if (!mask[start] || visited[start]) continue
+            var head = 0
+            var tail = 0
+            queue[tail++] = start
+            visited[start] = true
+            var area = 0
+            var peakDeltaA = 0f
+            var sumX = 0L
+            var sumY = 0L
+
+            while (head < tail) {
+                val cur = queue[head++]
+                area++
+                val dA = aVals[cur] - meanA
+                if (dA > peakDeltaA) peakDeltaA = dA
+
+                val cx = cur % roiW
+                val cy = cur / roiW
+                sumX += (roi.left + cx)
+                sumY += (roi.top + cy)
+
+                if (cx > 0) {
+                    val n = cur - 1
+                    if (mask[n] && !visited[n]) { visited[n] = true; queue[tail++] = n }
+                }
+                if (cx + 1 < roiW) {
+                    val n = cur + 1
+                    if (mask[n] && !visited[n]) { visited[n] = true; queue[tail++] = n }
+                }
+                if (cy > 0) {
+                    val n = cur - roiW
+                    if (mask[n] && !visited[n]) { visited[n] = true; queue[tail++] = n }
+                }
+                if (cy + 1 < roiH) {
+                    val n = cur + roiW
+                    if (mask[n] && !visited[n]) { visited[n] = true; queue[tail++] = n }
+                }
+            }
+
+            if (area in minSpotArea..maxSpotArea) {
+                val conf = (peakDeltaA / 11f).coerceIn(0.35f, 1.0f)
+                val xNorm = ((sumX.toFloat() / area) / width.toFloat()).coerceIn(0f, 1f)
+                val yNorm = ((sumY.toFloat() / area) / height.toFloat()).coerceIn(0f, 1f)
+                spots.add(BlemishSpot(centerXNorm = xNorm, centerYNorm = yNorm, confidence = conf))
+                severitySum += (peakDeltaA / 11f).coerceIn(0.4f, 1.5f)
+            }
+        }
+
+        return RoiSpotResult(spots = spots, severitySum = severitySum)
     }
 
     /**
@@ -783,4 +972,44 @@ object FaceMetricCalculator {
         val b = argb and 0xFF
         return ((0.2126f * r + 0.7152f * g + 0.0722f * b) / 255f) * 100f
     }
+
+    private data class ShineStats(
+        val totalCount: Int,
+        val glareCount: Int,
+        val meanL: Float
+    )
+
+    private fun collectShineStats(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        rois: List<PixelRect>
+    ): ShineStats {
+        var total = 0
+        var glare = 0
+        var sumL = 0.0
+        for (rawRoi in rois) {
+            val roi = rawRoi.clampTo(width, height)
+            if (roi.isEmpty) continue
+            for (y in roi.top until roi.bottom) {
+                val rowOffset = y * width
+                for (x in roi.left until roi.right) {
+                    val lab = rgbToLab(pixels[rowOffset + x])
+                    sumL += lab.l
+                    if (ImageNormalizer.isSpecularGlare(lab)) {
+                        glare++
+                    }
+                    total++
+                }
+            }
+        }
+        val meanL = if (total > 0) (sumL / total).toFloat() else 0f
+        return ShineStats(totalCount = total, glareCount = glare, meanL = meanL)
+    }
+
+    private const val MIN_NON_GLARE_FRACTION = 0.15f
+    private const val T_ZONE_GLARE_SATURATION = 0.35f
+    private const val T_ZONE_EXCESS_GLARE_SATURATION = 0.30f
+    private const val T_ZONE_LUMA_DEADBAND = 3.0f
+    private const val T_ZONE_LUMA_RANGE = 20.0f
 }

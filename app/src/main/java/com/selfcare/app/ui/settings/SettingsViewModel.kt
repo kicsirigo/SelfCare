@@ -140,9 +140,9 @@ class SettingsViewModel(
         }
     }
 
-    fun setBirthDateIso(isoDate: String?) {
+    fun setDailyWaterTargetMl(waterMl: Int) {
         viewModelScope.launch {
-            settingsRepository.setBirthDateIso(isoDate)
+            settingsRepository.setDailyWaterTargetMl(waterMl)
         }
     }
 

@@ -30,6 +30,15 @@ data class PatchNoteRelease(
 object PatchNotesCatalog {
     val releases: List<PatchNoteRelease> = listOf(
         PatchNoteRelease(
+            version = "v4.0.0",
+            title = "Sera Rebrand, Botanical Apothecary Theme, Skincare Refocus & 5 Offline ML/ONNX Upgrades",
+            highlights = listOf(
+                "Rebranded to Sera (com.sera.app) with a fresh Botanical Apothecary palette (Deep Sage & Eucalyptus Light mode + Soft Botanical Sage Dark/AMOLED) and a new botanical leaf & serum launcher icon.",
+                "Refocused into a lean 4-tab skincare, hair, INCI & hydration app (Routine, Check-In, Shelf, Trends) backed by Room v8 (MIGRATION_7_8) with a 1-tap +250 ml hydration pulse on Routine and a Daily Water Target slider in Settings.",
+                "Upgraded offline Check-In AI with 5 computer-vision improvements: live FaceMesh framing, tilt/yaw, distance & Laplacian blur guidance; damped gray-world white balance + head-roll deskew + real lighting quality checks; specular glare masking & T-Zone Shine scoring; 4-zone blemish mapping (Forehead, Left/Right Cheek, Chin); and XNNPACK-accelerated ONNX Runtime warmup."
+            )
+        ),
+        PatchNoteRelease(
             version = "v3.21.0",
             title = "Calm UX Declutter: Focused Bottom Sheets, Edit Mode & Top-Bar AI Coach",
             highlights = listOf(
@@ -418,7 +427,7 @@ fun PatchNotesDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = if (isNewUpdate) "What's New in SelfCare" else "Patch Notes",
+                    text = if (isNewUpdate) "What's New in Sera" else "Patch Notes",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )

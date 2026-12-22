@@ -8,20 +8,16 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.selfcare.app.data.local.dao.FaceCheckInDao
 import com.selfcare.app.data.local.dao.HaircutBaselineDao
+import com.selfcare.app.data.local.dao.HydrationDao
 import com.selfcare.app.data.local.dao.HygieneDao
-import com.selfcare.app.data.local.dao.NutritionDao
 import com.selfcare.app.data.local.dao.ProductDao
 import com.selfcare.app.data.local.dao.RoutineDao
-import com.selfcare.app.data.local.entity.ActivityLogEntity
-import com.selfcare.app.data.local.entity.CustomRecipeEntity
 import com.selfcare.app.data.local.entity.FaceCheckInEntity
 import com.selfcare.app.data.local.entity.HaircutBaselineEntity
 import com.selfcare.app.data.local.entity.HygieneLogEntity
-import com.selfcare.app.data.local.entity.NutritionLogEntity
 import com.selfcare.app.data.local.entity.ProductEntity
 import com.selfcare.app.data.local.entity.RoutineLogEntity
 import com.selfcare.app.data.local.entity.WaterLogEntity
-import com.selfcare.app.data.local.entity.WeightLogEntity
 
 @Database(
     entities = [
@@ -30,13 +26,9 @@ import com.selfcare.app.data.local.entity.WeightLogEntity
         FaceCheckInEntity::class,
         HygieneLogEntity::class,
         HaircutBaselineEntity::class,
-        NutritionLogEntity::class,
-        WaterLogEntity::class,
-        CustomRecipeEntity::class,
-        ActivityLogEntity::class,
-        WeightLogEntity::class
+        WaterLogEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class SelfCareDatabase : RoomDatabase() {
@@ -45,7 +37,7 @@ abstract class SelfCareDatabase : RoomDatabase() {
     abstract fun faceCheckInDao(): FaceCheckInDao
     abstract fun hygieneDao(): HygieneDao
     abstract fun haircutBaselineDao(): HaircutBaselineDao
-    abstract fun nutritionDao(): NutritionDao
+    abstract fun hydrationDao(): HydrationDao
 
     companion object {
         private const val DATABASE_NAME = "selfcare.db"
@@ -161,6 +153,17 @@ abstract class SelfCareDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `nutrition_logs`")
+                db.execSQL("DROP TABLE IF EXISTS `custom_recipes`")
+                db.execSQL("DROP TABLE IF EXISTS `activity_logs`")
+                db.execSQL("DROP TABLE IF EXISTS `weight_logs`")
+                db.execSQL("ALTER TABLE `face_check_ins` ADD COLUMN `tZoneShineScore` REAL NOT NULL DEFAULT 0.0")
+                db.execSQL("ALTER TABLE `face_check_ins` ADD COLUMN `blemishZonesJson` TEXT NOT NULL DEFAULT '{}'")
+            }
+        }
+
         @Volatile
         private var instance: SelfCareDatabase? = null
 
@@ -170,7 +173,15 @@ abstract class SelfCareDatabase : RoomDatabase() {
                     context.applicationContext,
                     SelfCareDatabase::class.java,
                     DATABASE_NAME
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build().also { db ->
+                ).addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6,
+                    MIGRATION_6_7,
+                    MIGRATION_7_8
+                ).build().also { db ->
                     instance = db
                 }
             }

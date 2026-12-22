@@ -1,4 +1,4 @@
-package com.selfcare.app.ui.nutrition
+package com.selfcare.app.ui.shelf
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -63,16 +61,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.selfcare.app.R
 import com.selfcare.app.ui.icons.AppIcons
-import com.selfcare.app.ui.theme.NeonGreen
 import java.util.concurrent.Executors
 
 /**
- * Full-screen in-app CameraX capture dialog for Meal Photo AI, Nutrition Label Scan, and Barcode Scan.
+ * Full-screen in-app CameraX capture dialog for offline INCI ingredient label scanning.
  * Clean rounded camera frame with no inner guide lines, torch toggle, and in-memory Bitmap capture.
  */
 @Composable
-fun InAppFoodCameraDialog(
-    mode: String,
+fun InAppOcrCameraDialog(
     onDismiss: () -> Unit,
     onCaptured: (Bitmap) -> Unit
 ) {
@@ -107,12 +103,8 @@ fun InAppFoodCameraDialog(
     var torchEnabled by remember { mutableStateOf(false) }
     var isCapturing by remember { mutableStateOf(false) }
 
-    val titleRes = when (mode) {
-        "LABEL" -> R.string.nutrition_label_scan_btn
-        "BARCODE" -> R.string.nutrition_barcode_btn
-        "OCR" -> R.string.shelf_scan_label
-        else -> R.string.nutrition_meal_photo_ai
-    }
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -124,7 +116,7 @@ fun InAppFoodCameraDialog(
         Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .testTag("in_app_food_camera_dialog"),
+                .testTag("in_app_ocr_camera_dialog"),
             color = Color.Black
         ) {
             Column(
@@ -141,7 +133,7 @@ fun InAppFoodCameraDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(titleRes),
+                        text = stringResource(R.string.shelf_scan_label),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White
@@ -159,21 +151,21 @@ fun InAppFoodCameraDialog(
                                 },
                                 border = BorderStroke(
                                     1.dp,
-                                    if (torchEnabled) NeonGreen else Color.White.copy(alpha = 0.4f)
+                                    if (torchEnabled) primaryColor else Color.White.copy(alpha = 0.4f)
                                 )
                             ) {
                                 Text(
                                     text = stringResource(
-                                        if (torchEnabled) R.string.nutrition_camera_torch_on
-                                        else R.string.nutrition_camera_torch_off
+                                        if (torchEnabled) R.string.ocr_camera_torch_on
+                                        else R.string.ocr_camera_torch_off
                                     ),
-                                    color = if (torchEnabled) NeonGreen else Color.White
+                                    color = if (torchEnabled) primaryColor else Color.White
                                 )
                             }
                         }
                         IconButton(
                             onClick = onDismiss,
-                            modifier = Modifier.testTag("food_camera_close_btn")
+                            modifier = Modifier.testTag("ocr_camera_close_btn")
                         ) {
                             Icon(
                                 imageVector = AppIcons.Close,
@@ -194,7 +186,7 @@ fun InAppFoodCameraDialog(
                         .clip(RoundedCornerShape(22.dp))
                         .border(
                             width = 2.dp,
-                            color = NeonGreen.copy(alpha = 0.55f),
+                            color = primaryColor.copy(alpha = 0.55f),
                             shape = RoundedCornerShape(22.dp)
                         )
                         .background(Color(0xFF0A0A0A)),
@@ -207,13 +199,13 @@ fun InAppFoodCameraDialog(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.nutrition_camera_permission_needed),
+                                text = stringResource(R.string.ocr_camera_permission_needed),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.White,
                                 textAlign = TextAlign.Center
                             )
                             Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                                Text(stringResource(R.string.nutrition_camera_grant_permission))
+                                Text(stringResource(R.string.ocr_camera_grant_permission))
                             }
                         }
                     } else {
@@ -283,7 +275,7 @@ fun InAppFoodCameraDialog(
                                 object : ImageCapture.OnImageCapturedCallback() {
                                     override fun onCaptureSuccess(image: ImageProxy) {
                                         val bmp = try {
-                                            decodeOrientedFoodBitmap(image)
+                                            decodeOrientedOcrBitmap(image)
                                         } finally {
                                             image.close()
                                         }
@@ -305,24 +297,24 @@ fun InAppFoodCameraDialog(
                         },
                         enabled = hasCameraPermission && imageCapture != null && !isCapturing,
                         shape = CircleShape,
-                        color = NeonGreen,
+                        color = primaryColor,
                         border = BorderStroke(4.dp, Color.White),
                         modifier = Modifier
                             .size(72.dp)
-                            .testTag("food_camera_shutter_btn")
+                            .testTag("ocr_camera_shutter_btn")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (isCapturing) {
                                 CircularProgressIndicator(
-                                    color = Color.Black,
+                                    color = onPrimaryColor,
                                     strokeWidth = 3.dp,
                                     modifier = Modifier.size(28.dp)
                                 )
                             } else {
                                 Icon(
                                     imageVector = AppIcons.Camera,
-                                    contentDescription = stringResource(R.string.nutrition_camera_capture),
-                                    tint = Color.Black,
+                                    contentDescription = stringResource(R.string.ocr_camera_capture),
+                                    tint = onPrimaryColor,
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
@@ -334,7 +326,7 @@ fun InAppFoodCameraDialog(
     }
 }
 
-private fun decodeOrientedFoodBitmap(image: ImageProxy): Bitmap? {
+private fun decodeOrientedOcrBitmap(image: ImageProxy): Bitmap? {
     val plane = image.planes.firstOrNull() ?: return null
     val buffer = plane.buffer
     val bytes = ByteArray(buffer.remaining())

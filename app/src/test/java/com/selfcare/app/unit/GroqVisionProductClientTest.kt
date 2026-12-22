@@ -2,7 +2,9 @@ package com.selfcare.app.unit
 
 import com.selfcare.app.data.remote.GeminiKeyTestResult
 import com.selfcare.app.data.remote.GeminiVisionResult
+import com.selfcare.app.data.remote.GroundedSourceRef
 import com.selfcare.app.data.remote.GroqVisionProductClient
+import com.selfcare.app.data.remote.ProductWebLookupResult
 import com.selfcare.app.domain.inci.InciConflictDetector
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
@@ -91,6 +93,45 @@ class GroqVisionProductClientTest {
             val err = mockClient.testApiKey(secretKey)
             assertTrue(err is GeminiKeyTestResult.Failure)
             assertFalse((err as GeminiKeyTestResult.Failure).reason.contains(secretKey))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun parseWebSearchSources_andLookupProductBarcodeOnWeb_extractGroundedSourceRefs() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val mockResp = """
+                {
+                  "choices": [{
+                    "message": {
+                      "content": "{\"name\":\"Effaclar Duo+M\",\"brand\":\"La Roche-Posay\",\"category\":\"OTHER\",\"routineSlot\":\"MORNING\",\"ingredients\":\"Niacinamide, Salicylic Acid, Zinc PCA\"}",
+                      "executed_tools": [{
+                        "search_results": {
+                          "results": [
+                            { "title": "La Roche-Posay Official", "url": "https://www.laroche-posay.com/effaclar-duo" }
+                          ]
+                        }
+                      }]
+                    }
+                  }]
+                }
+            """.trimIndent()
+
+            val sources: List<GroundedSourceRef> = client.parseWebSearchSources(mockResp)
+            assertEquals(1, sources.size)
+            assertEquals("La Roche-Posay Official", sources.first().title)
+            assertEquals("https://www.laroche-posay.com/effaclar-duo", sources.first().url)
+
+            server.enqueue(MockResponse().setResponseCode(200).setBody(mockResp))
+            val mockClient = GroqVisionProductClient(baseUrl = server.url("/").toString())
+            val lookup = mockClient.lookupProductBarcodeOnWeb("3337875863353", "gsk_TestKey1234567890")
+            assertTrue(lookup is ProductWebLookupResult.Found)
+            val product = (lookup as ProductWebLookupResult.Found).product
+            assertEquals("Effaclar Duo+M", product.name)
+            assertEquals("https://www.laroche-posay.com/effaclar-duo", product.sourceUrl)
         } finally {
             server.shutdown()
         }

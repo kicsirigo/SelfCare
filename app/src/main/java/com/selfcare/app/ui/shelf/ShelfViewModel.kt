@@ -16,9 +16,6 @@ import com.selfcare.app.data.remote.ProductVisionClient
 import com.selfcare.app.data.repository.BarcodeLookupOutcome
 import com.selfcare.app.data.repository.ProductRepository
 import com.selfcare.app.data.repository.RoutineRepository
-import com.selfcare.app.domain.cv.ShelfProductSummary
-import com.selfcare.app.domain.health.VitaminCalculator
-import com.selfcare.app.domain.health.VitaminPlan
 import com.selfcare.app.domain.inci.DetectedConflict
 import com.selfcare.app.domain.inci.InciConflictDetector
 import com.selfcare.app.domain.inci.InciMatch
@@ -95,9 +92,7 @@ data class ShelfUiState(
     val liveProductDetected: Boolean = false,
     val isGeminiVisionConfigured: Boolean = false,
     val pendingScanConfirmation: PendingScanConfirmation? = null,
-    val geminiErrorBanner: String? = null,
-    val birthDateIso: String? = null,
-    val vitaminPlan: VitaminPlan? = null
+    val geminiErrorBanner: String? = null
 )
 
 class ShelfViewModel(
@@ -178,18 +173,6 @@ class ShelfViewModel(
             .map { it.id }
             .toSet()
 
-        val ageYears = VitaminCalculator.computeAgeYears(userSettings.birthDateIso)
-        val vitaminPlan = ageYears?.let { age ->
-            val summaries = allProducts.map { p ->
-                ShelfProductSummary(
-                    name = p.name,
-                    category = p.category,
-                    ingredientsText = p.rawIngredientsText
-                )
-            }
-            VitaminCalculator.calculateForAge(age, summaries)
-        }
-
         ShelfUiState(
             searchQuery = query,
             categoryFilter = catFilter,
@@ -205,9 +188,7 @@ class ShelfViewModel(
             liveProductDetected = lookup.liveProductDetected,
             isGeminiVisionConfigured = geminiConfigured,
             pendingScanConfirmation = lookup.pendingScanConfirmation,
-            geminiErrorBanner = lookup.geminiErrorBanner,
-            birthDateIso = userSettings.birthDateIso,
-            vitaminPlan = vitaminPlan
+            geminiErrorBanner = lookup.geminiErrorBanner
         )
     }.stateIn(
         scope = viewModelScope,
@@ -221,13 +202,6 @@ class ShelfViewModel(
 
     fun selectCategoryFilter(filter: ShelfCategoryFilter) {
         categoryFilterFlow.value = filter
-    }
-
-    fun setBirthDateIso(isoDate: String?) {
-        val repo = settingsRepository ?: return
-        viewModelScope.launch {
-            repo.setBirthDateIso(isoDate)
-        }
     }
 
     fun addPresetProduct(preset: PresetProduct, autoAssignToRoutine: Boolean = true) {

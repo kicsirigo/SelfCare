@@ -1,5 +1,6 @@
 package com.selfcare.app.unit
 
+import com.selfcare.app.domain.cv.FaceBlemishZone
 import com.selfcare.app.domain.cv.FaceMetricCalculator
 import com.selfcare.app.domain.cv.PixelRect
 import org.junit.Assert.assertEquals
@@ -132,6 +133,99 @@ class FaceMetricCalculatorTest {
         val chappedScore = FaceMetricCalculator.computeLipDrynessScore(chappedLip, width, height, lipRoi)
         assertTrue("Expected high lip dryness score for patchy/rough ROI, got $chappedScore", chappedScore > 0.5f)
         assertTrue(chappedScore <= 1f)
+    }
+
+    @Test
+    fun tZoneShineScoreSeparatesMatteFromSpecularTZoneAndMasksGlareFromSkinMetrics() {
+        val w = 32
+        val h = 32
+        val skinColor = argb(205, 168, 148)
+        val glareColor = argb(252, 250, 248) // L* > 90, low chroma
+
+        val foreheadRoi = PixelRect(4, 2, 28, 10)
+        val noseRoi = PixelRect(12, 12, 20, 24)
+        val leftCheek = PixelRect(2, 14, 10, 24)
+        val rightCheek = PixelRect(22, 14, 30, 24)
+
+        val mattePixels = IntArray(w * h) { skinColor }
+        val matteScore = FaceMetricCalculator.computeTZoneShineScore(
+            pixels = mattePixels,
+            width = w,
+            height = h,
+            tZoneRois = listOf(foreheadRoi, noseRoi),
+            cheekRois = listOf(leftCheek, rightCheek)
+        )
+        assertEquals(0f, matteScore, 0.01f)
+
+        // Add specular shine across T-Zone while keeping cheeks matte
+        val shinyPixels = mattePixels.copyOf()
+        fillRect(shinyPixels, w, PixelRect(8, 3, 24, 9), glareColor)
+        fillRect(shinyPixels, w, PixelRect(13, 13, 19, 22), glareColor)
+
+        val shinyScore = FaceMetricCalculator.computeTZoneShineScore(
+            pixels = shinyPixels,
+            width = w,
+            height = h,
+            tZoneRois = listOf(foreheadRoi, noseRoi),
+            cheekRois = listOf(leftCheek, rightCheek)
+        )
+        assertTrue("Expected elevated T-Zone shine score for specular T-Zone, got $shinyScore", shinyScore > 0.55f)
+        assertTrue(shinyScore <= 1f)
+
+        // Specular glare masking: adding < 50% white glare spots inside a skin ROI should NOT dilute meanLab/redness
+        val flushedSkin = argb(225, 125, 115)
+        val testRoi = PixelRect(2, 2, 18, 18)
+        val cleanFlushed = IntArray(w * h) { flushedSkin }
+        val glareFlushed = cleanFlushed.copyOf()
+        fillRect(glareFlushed, w, PixelRect(4, 4, 10, 10), glareColor) // ~14% of ROI
+
+        val rednessClean = FaceMetricCalculator.computeSkinRednessIndex(cleanFlushed, w, h, listOf(testRoi))
+        val rednessMasked = FaceMetricCalculator.computeSkinRednessIndex(glareFlushed, w, h, listOf(testRoi))
+        assertEquals(rednessClean, rednessMasked, 0.02f)
+
+        // Fallback when >= 85% of ROI is glare (<15% non-glare remains): still returns finite non-crashing values
+        val mostlyGlare = IntArray(w * h) { glareColor }
+        mostlyGlare[3 * w + 3] = flushedSkin
+        val fallbackLab = FaceMetricCalculator.meanLab(mostlyGlare, w, h, testRoi)
+        assertTrue(fallbackLab != null && fallbackLab.l > 90f)
+    }
+
+    @Test
+    fun computeBlemishMetricsByZoneAttributesSpotsToAllFourZones() {
+        val w = 40
+        val h = 40
+        val skinColor = argb(205, 168, 148)
+        val spotColor = argb(198, 92, 90)
+        val pixels = IntArray(w * h) { skinColor }
+
+        val forehead = PixelRect(8, 2, 32, 12)
+        val leftCheek = PixelRect(2, 14, 16, 26)
+        val rightCheek = PixelRect(24, 14, 38, 26)
+        val chin = PixelRect(12, 28, 28, 38)
+
+        // Paint 1 spot on forehead, 2 on left cheek, 0 on right cheek, 1 on chin
+        fillRect(pixels, w, PixelRect(18, 5, 22, 9), spotColor)
+        fillRect(pixels, w, PixelRect(4, 16, 8, 20), spotColor)
+        fillRect(pixels, w, PixelRect(10, 20, 14, 24), spotColor)
+        fillRect(pixels, w, PixelRect(18, 31, 22, 35), spotColor)
+
+        val metrics = FaceMetricCalculator.computeBlemishMetricsByZone(
+            pixels = pixels,
+            width = w,
+            height = h,
+            zonedRois = listOf(
+                FaceBlemishZone.FOREHEAD to forehead,
+                FaceBlemishZone.LEFT_CHEEK to leftCheek,
+                FaceBlemishZone.RIGHT_CHEEK to rightCheek,
+                FaceBlemishZone.CHIN to chin
+            )
+        )
+        assertEquals(4, metrics.estimatedSpotCount)
+        assertEquals(1, metrics.zoneCounts.forehead)
+        assertEquals(2, metrics.zoneCounts.leftCheek)
+        assertEquals(0, metrics.zoneCounts.rightCheek)
+        assertEquals(1, metrics.zoneCounts.chin)
+        assertEquals(4, metrics.zoneCounts.total)
     }
 
     private fun fillRect(pixels: IntArray, width: Int, rect: PixelRect, color: Int) {

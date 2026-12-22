@@ -102,23 +102,22 @@ class Tier4UserJourneyTest {
         composeRule.waitUntilTagExists("routine_completed_badge")
         composeRule.onNodeWithTag("routine_completed_badge").assertIsDisplayed()
 
-        // 5. Log Water (+250 ml and +500 ml) on Nutrition & Hydration tab
-        composeRule.onNodeWithTag("nav_nutrition").performClick()
-        composeRule.waitUntilTagExists("nutrition_water_250_btn")
-        composeRule.onNodeWithTag("nutrition_water_250_btn").performClick()
-        composeRule.onNodeWithTag("nutrition_water_500_btn").performClick()
+        // 5. Log Water (+250 ml x2 = 500 ml) on Routine Today Pulse
+        composeRule.waitUntilTagExists("routine_water_250_btn")
+        composeRule.onNodeWithTag("routine_water_250_btn").performClick()
+        composeRule.onNodeWithTag("routine_water_250_btn").performClick()
 
         val today = e2eRule.container.routineRepository.currentEpochDay()
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             runBlocking {
-                val waterLogs = e2eRule.database.nutritionDao().observeWaterForDay(today).first()
-                waterLogs.sumOf { it.amountMl } >= 750
+                val waterLogs = e2eRule.database.hydrationDao().observeWaterForDay(today).first()
+                waterLogs.sumOf { it.amountMl } >= 500
             }
         }
         runBlocking {
-            val waterLogs = e2eRule.database.nutritionDao().observeWaterForDay(today).first()
-            assertTrue(waterLogs.sumOf { it.amountMl } >= 750)
+            val waterLogs = e2eRule.database.hydrationDao().observeWaterForDay(today).first()
+            assertTrue(waterLogs.sumOf { it.amountMl } >= 500)
         }
 
         // 6. Record Face Check-In & verify haircut status

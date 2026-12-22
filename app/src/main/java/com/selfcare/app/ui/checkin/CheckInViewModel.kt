@@ -21,6 +21,7 @@ import com.selfcare.app.domain.cv.LightingAssessment
 import com.selfcare.app.domain.cv.LightingQualityChecker
 import com.selfcare.app.domain.cv.ShelfProductSummary
 import com.selfcare.app.domain.ml.FaceAnalyzer
+import com.selfcare.app.domain.ml.LiveFaceGuidance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -38,6 +39,7 @@ data class CheckInUiState(
     val hasCameraPermission: Boolean = false,
     val cameraUnavailable: Boolean = false,
     val lightingAssessment: LightingAssessment? = null,
+    val liveGuidance: LiveFaceGuidance? = null,
     val isFaceDetected: Boolean? = null,
     val liveBrightnessPercent: Int? = null,
     val screenFlashEnabled: Boolean = false,
@@ -74,6 +76,7 @@ class CheckInViewModel(
         val hasCameraPermission: Boolean = false,
         val cameraUnavailable: Boolean = false,
         val lightingAssessment: LightingAssessment? = null,
+        val liveGuidance: LiveFaceGuidance? = null,
         val isFaceDetected: Boolean? = null,
         val liveBrightnessPercent: Int? = null,
         val screenFlashEnabled: Boolean = false,
@@ -87,6 +90,7 @@ class CheckInViewModel(
 
     private val transientState = MutableStateFlow(TransientState())
     private var liveFaceCheckJob: Job? = null
+    private var modelsWarmedUp = false
 
     private val dailyContextFlow = combine(
         routineRepository?.observeAllLogs() ?: flowOf(emptyList()),
@@ -161,6 +165,7 @@ class CheckInViewModel(
             hasCameraPermission = transient.hasCameraPermission,
             cameraUnavailable = transient.cameraUnavailable,
             lightingAssessment = transient.lightingAssessment,
+            liveGuidance = transient.liveGuidance,
             isFaceDetected = transient.isFaceDetected,
             liveBrightnessPercent = transient.liveBrightnessPercent,
             screenFlashEnabled = transient.screenFlashEnabled,
@@ -204,7 +209,20 @@ class CheckInViewModel(
         )
     }
 
-    fun onLiveFrameSampled(frameBitmap: Bitmap, assessment: LightingAssessment) {
+    fun warmUpModels() {
+        val analyzer = faceAnalyzer ?: return
+        if (modelsWarmedUp) return
+        modelsWarmedUp = true
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { analyzer.warmUp() }
+        }
+    }
+
+    fun onLiveFrameSampled(
+        frameBitmap: Bitmap,
+        assessment: LightingAssessment,
+        rotationDegrees: Int = 0
+    ) {
         val brightnessPct = (assessment.meanLuminance * 100f).roundToInt().coerceIn(0, 100)
         transientState.value = transientState.value.copy(
             lightingAssessment = assessment,
@@ -220,17 +238,18 @@ class CheckInViewModel(
             return
         }
         liveFaceCheckJob = viewModelScope.launch {
-            val present = try {
+            val guidance = try {
                 withContext(Dispatchers.Default) {
-                    analyzer.isFacePresent(frameBitmap)
+                    analyzer.evaluateLiveFrame(frameBitmap, rotationDegrees)
                 }
             } catch (_: Throwable) {
-                false
+                LiveFaceGuidance(faceDetected = false)
             } finally {
                 frameBitmap.recycle()
             }
             transientState.value = transientState.value.copy(
-                isFaceDetected = present,
+                liveGuidance = guidance,
+                isFaceDetected = guidance.faceDetected,
                 noFaceError = false
             )
         }

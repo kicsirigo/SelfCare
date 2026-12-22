@@ -153,6 +153,18 @@ object MetricInterpreter {
         return MetricAssessment(level, groomedScore, clamped.coerceIn(0.06f, 1f))
     }
 
+    fun interpretTZoneShine(tZoneShineScore: Float): MetricAssessment {
+        val clamped = tZoneShineScore.coerceIn(0f, 1f)
+        val level = when {
+            clamped < 0.22f -> MetricStatusLevel.OPTIMAL
+            clamped < 0.45f -> MetricStatusLevel.GOOD
+            clamped < 0.68f -> MetricStatusLevel.MODERATE
+            else -> MetricStatusLevel.HIGH
+        }
+        val matteBalanceScore = (100f - clamped * 90f).toInt().coerceIn(10, 99)
+        return MetricAssessment(level, matteBalanceScore, clamped.coerceIn(0.06f, 1f))
+    }
+
     /**
      * Computes an objective 1.0..10.0 grooming & skin-care rating purely from on-device
      * CV metrics (zero subjective beauty bias) with a weakest-link penalty so genuine issues

@@ -16,9 +16,12 @@ import com.selfcare.app.data.local.SettingsRepository
 import com.selfcare.app.data.remote.OpenBeautyFactsClient
 import com.selfcare.app.data.repository.FaceCheckInRepository
 import com.selfcare.app.di.AppContainer
+import com.selfcare.app.domain.cv.BlemishZoneCounts
 import com.selfcare.app.domain.ml.BarcodeScanner
 import com.selfcare.app.domain.ml.FaceAnalysisResult
 import com.selfcare.app.domain.ml.FaceAnalyzer
+import com.selfcare.app.domain.ml.LiveDistanceStatus
+import com.selfcare.app.domain.ml.LiveFaceGuidance
 import com.selfcare.app.domain.ml.OcrScanner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,9 +65,12 @@ class MutableClock(
 }
 
 class FakeFaceAnalyzer(
-    @Volatile var nextResult: FaceAnalysisResult = defaultResult()
+    @Volatile var nextResult: FaceAnalysisResult = defaultResult(),
+    @Volatile var nextGuidance: LiveFaceGuidance = defaultGuidance()
 ) : FaceAnalyzer {
     var callCount: Int = 0
+        private set
+    var warmUpCount: Int = 0
         private set
 
     override suspend fun analyze(bitmap: Bitmap): FaceAnalysisResult {
@@ -72,7 +78,35 @@ class FakeFaceAnalyzer(
         return nextResult
     }
 
+    override suspend fun evaluateLiveFrame(bitmap: Bitmap, rotationDegrees: Int): LiveFaceGuidance {
+        return nextGuidance
+    }
+
+    override fun warmUp() {
+        warmUpCount += 1
+    }
+
     companion object {
+        fun defaultGuidance(
+            faceDetected: Boolean = true,
+            isRollStraight: Boolean = true,
+            isYawStraight: Boolean = true,
+            distanceStatus: LiveDistanceStatus = LiveDistanceStatus.OK,
+            isSharp: Boolean = true,
+            isReadyToCapture: Boolean = true
+        ) = LiveFaceGuidance(
+            faceDetected = faceDetected,
+            headRollDegrees = 0f,
+            isRollStraight = isRollStraight,
+            yawSymmetryRatio = 0.5f,
+            isYawStraight = isYawStraight,
+            faceHeightRatio = 0.55f,
+            distanceStatus = distanceStatus,
+            sharpnessScore = 28f,
+            isSharp = isSharp,
+            isReadyToCapture = isReadyToCapture
+        )
+
         fun defaultResult(
             underEyeDeltaLab: Float = 12.0f,
             skinRednessIndex: Float = 0.25f,
@@ -81,7 +115,9 @@ class FakeFaceAnalyzer(
             hairToFaceRatio: Float = 0.42f,
             lightingQualityScore: Float = 0.90f,
             isLightingAcceptable: Boolean = true,
-            lightingWarningReason: String? = null
+            lightingWarningReason: String? = null,
+            tZoneShineScore: Float = 0.24f,
+            blemishZoneCounts: BlemishZoneCounts = BlemishZoneCounts()
         ) = FaceAnalysisResult(
             underEyeDeltaLab = underEyeDeltaLab,
             skinRednessIndex = skinRednessIndex,
@@ -90,7 +126,10 @@ class FakeFaceAnalyzer(
             hairToFaceRatio = hairToFaceRatio,
             lightingQualityScore = lightingQualityScore,
             isLightingAcceptable = isLightingAcceptable,
-            lightingWarningReason = lightingWarningReason
+            lightingWarningReason = lightingWarningReason,
+            tZoneShineScore = tZoneShineScore,
+            blemishZoneCounts = blemishZoneCounts,
+            blemishCount = blemishZoneCounts.total
         )
     }
 }

@@ -1,6 +1,22 @@
 package com.selfcare.app.domain.ml
 
 import android.graphics.Bitmap
+import com.selfcare.app.domain.cv.BlemishZoneCounts
+
+enum class LiveDistanceStatus { TOO_CLOSE, OK, TOO_FAR }
+
+data class LiveFaceGuidance(
+    val faceDetected: Boolean,
+    val headRollDegrees: Float = 0f,
+    val isRollStraight: Boolean = false,
+    val yawSymmetryRatio: Float = 0.5f,
+    val isYawStraight: Boolean = false,
+    val faceHeightRatio: Float = 0f,
+    val distanceStatus: LiveDistanceStatus = LiveDistanceStatus.TOO_FAR,
+    val sharpnessScore: Float = 0f,
+    val isSharp: Boolean = false,
+    val isReadyToCapture: Boolean = false
+)
 
 data class FaceAnalysisResult(
     val underEyeDeltaLab: Float,
@@ -18,6 +34,8 @@ data class FaceAnalysisResult(
     val blemishScore: Float = 0f,
     val blemishCount: Int = 0,
     val stubbleScore: Float = 0f,
+    val tZoneShineScore: Float = 0f,
+    val blemishZoneCounts: BlemishZoneCounts = BlemishZoneCounts(),
     val blemishEngineUsed: String = "CIELAB_CV",
     val skinSignalsEngineUsed: String = "CIELAB_CV",
     val faceMeshUsed: Boolean = false,
@@ -27,7 +45,11 @@ data class FaceAnalysisResult(
 
 interface FaceAnalyzer {
     suspend fun analyze(bitmap: Bitmap): FaceAnalysisResult
+    suspend fun analyze(bitmap: Bitmap, rotationDegrees: Int): FaceAnalysisResult = analyze(bitmap)
     suspend fun isFacePresent(bitmap: Bitmap): Boolean = true
+    suspend fun evaluateLiveFrame(bitmap: Bitmap, rotationDegrees: Int = 0): LiveFaceGuidance =
+        LiveFaceGuidance(faceDetected = isFacePresent(bitmap))
+    fun warmUp() {}
 }
 
 class StubFaceAnalyzer : FaceAnalyzer {
